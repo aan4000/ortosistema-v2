@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B61A8'/%3E%3Cpath d='M16 6.4l7.2 3.1v5.5c0 4.4-3.1 7.6-7.2 8.7-4.1-1.1-7.2-4.3-7.2-8.7V9.5z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.4 15.1h7.2M16 11.5v7.2' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--pri:#0D6EFD;--onp:#fff;--pri2:#E8F0FE;--acc:#00B894;--sec:#5A6B7C;--bg:#F0F4F8;--sf:#FFFFFF;--tx:#1A2332;--bd:#D8E2EC;--ok:#198754;--wa:#D68910;--er:#DC3545;--hm:#3B7DD8;--hmb:#EAF1FA;--hf:#C2185B;--hfb:#FCE4EC;--hn:#6C757D;--hnb:#F1F3F5;--sh:0 1px 3px rgba(10,40,80,.06),0 4px 12px rgba(10,40,80,.05),0 12px 32px rgba(10,40,80,.04);--sh-hover:0 4px 12px rgba(10,40,80,.1),0 12px 32px rgba(10,40,80,.08);--radius:14px;--radius-sm:10px;--radius-xs:6px;--transition-fast:.15s ease;--transition-base:.25s cubic-bezier(.4,0,.2,1);--transition-slow:.4s cubic-bezier(.16,.84,.28,1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--pri:#6FB3F2;--onp:#07131F;--pri2:#12314C;--acc:#31C3AE;--sec:#9DB1C4;--bg:#0A131C;--sf:#111D27;--tx:#E9F1F8;--bd:#213243;--ok:#5CC98A;--wa:#F0A63C;--er:#F08C83;--hm:#85BCEF;--hmb:#13283C;--hf:#E895C1;--hfb:#331B29;--hn:#9DB1C4;--hnb:#182634;--sh:none}}
@@ -592,8 +592,13 @@ async function api(ruta,cfg={}){
   if(token())h.Authorization="Bearer "+token();
   const op={...cfg,headers:h};
   if(cfg.body&&typeof cfg.body!=="string")op.body=JSON.stringify(cfg.body);
+  const ctrl=new AbortController();op.signal=ctrl.signal;
+  const limite=cfg.timeout||(op.body&&String(op.body).length>200000?90000:15000);
+  const t=setTimeout(()=>ctrl.abort(),limite);
   let r;
-  try{r=await fetch(ruta,op)}catch(e){throw new Error("No hay conexión con el servidor")}
+  try{r=await fetch(ruta,op)}
+  catch(e){throw new Error(e&&e.name==="AbortError"?"El servidor está iniciando o no responde. Intenta de nuevo en unos segundos":"No hay conexión con el servidor")}
+  finally{clearTimeout(t)}
   if(r.status===401&&token()){localStorage.removeItem(TK);S.user=null;draw()}
   let d=null;try{d=await r.json()}catch(e){}
   if(!r.ok){const m=d&&(d.detail||d.message);throw new Error(Array.isArray(m)?m.map(x=>x.msg||x).join(", "):m||("Error "+r.status))}
@@ -721,27 +726,43 @@ async function verificarK(k,o,on){
   o.v=on?{u:S.user.nombre,f:hoy}:null;
 }
 
-/* Carga todo lo que el rol puede leer y la sesión actual */
+/* Carga diferida: catálogo y resumen de administración no bloquean la entrada. */
+const _necesitaCatalogo=()=>{const a=(S.route||"").split("-"),m=a[0];return m=="nuevo"||m=="evaluacion"||m=="procedimientos"||m=="facturacion"||m=="quirofano"||m=="admin"||(m=="p"&&["clinica","procedimientos","recetas","gestion"].includes(a[2]||"resumen"))};
+let _catProm=null,_admProm=null;
+function asegurarTarifario(){
+  if(!S.user||DB.T.length||_catProm)return _catProm;
+  _catProm=(async()=>{try{const r=await api("/api/tarifario");DB.T=(r.tarifario||[]).map(x=>fromK("T",x));if(S.user&&_necesitaCatalogo())draw()}catch(e){}finally{_catProm=null}})();
+  return _catProm;
+}
+function asegurarAdm(){
+  if(!S.user||!S.user.es_admin||S.adm||_admProm)return _admProm;
+  _admProm=(async()=>{try{S.adm=await api("/api/admin/resumen")}catch(e){}finally{_admProm=null;if(S.user&&(S.route||"").startsWith("admin-seguridad"))draw()}})();
+  return _admProm;
+}
+
+/* Carga lo esencial de la sesión; el resto llega en segundo plano. */
 async function cargar(){
-  const [todo,yo]=await Promise.all([api("/api/todo"),api("/api/yo")]);
+  const [todo,yo]=await Promise.all([api("/api/todo?rapido=1"),api("/api/yo")]);
   DB=VACIO();
   for(const k of Object.keys(TABLA))DB[k]=(todo[TABLA[k]]||[]).map(r=>fromK(k,r));
   const imgs={};(todo["_imagenes"]||[]).forEach(i=>{if(!imgs[i.estudio_id])imgs[i.estudio_id]=i.id});
   DB.I.forEach(x=>x.im=imgs[x.id]||null);
   S.clinica=S.clinica||localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín";
-  S.user={u:yo.usuario,nombre:yo.nombre,rol:yo.rol,correo:yo.correo,cargo:yo.cargo,preguntas:yo.preguntas_config,modulos:yo.modulos||null,procedimientos:yo.procedimientos||[],estudios:yo.estudios||[],cedulaMedica:yo.cedula_medica||"",exequatur:yo.exequatur||"",clinica:S.clinica};
+  S.user={u:yo.usuario,nombre:yo.nombre,rol:yo.rol,correo:yo.correo,cargo:yo.cargo,preguntas:yo.preguntas_config,modulos:yo.modulos||null,procedimientos:yo.procedimientos||[],estudios:yo.estudios||[],cedulaMedica:yo.cedula_medica||"",exequatur:yo.exequatur||"",clinica:S.clinica,es_admin:!!yo.es_admin};
   if(yo.es_admin){
-    const[f,us,med,adm]=await Promise.all([api("/api/funciones"),api("/api/usuarios"),api("/api/medicos"),api("/api/admin/resumen").catch(()=>null)]);
+    const[f,us,med]=await Promise.all([api("/api/funciones"),api("/api/usuarios"),api("/api/medicos")]);
     Object.entries(f.roles).forEach(([r,m])=>DB.PM[r]=m);
     DB.REC=f.recomendados||{};DB.RDESC=f.descripciones||{};
     DB.users=(us.usuarios||[]).map(x=>({id:x.id,u:x.usuario,nombre:x.nombre,rol:x.rol,on:x.activo,cp:x.debe_cambiar_clave,correo:x.correo||"",telefono:x.telefono||"",cargo:x.cargo||"",modulos:x.modulos||null,procedimientos:x.procedimientos||[],cedulaMedica:x.cedula_medica||"",exequatur:x.exequatur||"",ultimo:x.ultimo_ingreso,preguntas:x.preguntas||0}));
-    DB.medicos=med.medicos||[];S.adm=adm;
+    DB.medicos=med.medicos||[];S.adm=null;
   }else{
     DB.PM[yo.rol]=yo.modulos||[];
     const med=await api("/api/medicos").catch(()=>({medicos:[]}));
     DB.medicos=med.medicos||[];
     DB.users=DB.medicos.map(n=>({nombre:n,rol:"medico"}));
+    S.adm=null;
   }
+  asegurarTarifario();asegurarAdm();
 }
 
 /* Archivos (documentos e imágenes) */
@@ -1474,6 +1495,7 @@ function go(r){
   const ant=S.route||"",cambio=ant!==r,n=String(r).split("-"),o=ant.split("-");
   const tabChange=n[0]=="p"&&o[0]=="p"&&n[1]===o[1]&&(n[2]||"resumen")!==(o[2]||"resumen");
   S.route=r;$("#side").classList.remove("open");
+  if(_necesitaCatalogo())asegurarTarifario();
   if(tabChange&&actualizarExpTab(r)){
     const m=$("#main"),z=$("#xpZone");
     if(m&&z){const tope=z.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop;
@@ -2816,25 +2838,38 @@ else if(g.id=="nx"){const row=document.getElementById("nvrow"),a=document.getEle
 else if(g.classList&&g.classList.contains("mb")){mbUpd(g)}});
 document.addEventListener("input",e=>{const d=e.target.dataset;if(e.target.type=="range"&&e.target.id){const o=document.getElementById(e.target.id+"o");if(o)o.textContent=e.target.value+"/10"}if(d.pf=="q"){S.pf.q=e.target.value;$("#pcl").innerHTML=listaProc().html}else if(e.target.id&&e.target.id.endsWith("_other")){const id=e.target.id.replace("_other","");const hid=document.getElementById(id);if(hid&&hid.tagName!=="SELECT")hid.value=e.target.value}else if(d.pa=="dr")S.pa.dr=e.target.value;else if(d.of=="q"){S.of.q=e.target.value;$("#ocl").innerHTML=listaOrt().html}else if(d.oa=="dr"||d.oa=="ind")S.oa[d.oa]=e.target.value});
 function aplicarTema(){const t=localStorage.getItem("orto_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}
-async function boot(){
+function estadoFondo(){
+  return api("/api/estado",{timeout:8000}).then(e=>{
+    S.nuevo=!!e.requiere_registro;
+    if(e.fecha){const d=new Date(e.fecha+"T00:00:00");hoy=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+    if(S.nuevo&&!S.user){const u=$("#lu");if(!u||!u.value)vLogin()}
+  }).catch(()=>{});
+}
+function boot(){
 aplicarTema();
 const params=new URLSearchParams(location.search);
 const enter=params.has("enter")||params.has("login")||params.has("registro");
-if(enter){ try{history.replaceState(null,"",location.pathname)}catch(e){} }
-try{
-  const e=await api("/api/estado");
-  S.nuevo=!!e.requiere_registro;
-  if(e.fecha){const d=new Date(e.fecha+"T00:00:00");hoy=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
-  if(enter) return vLogin();
-  if(!token()) { location.href="portada.html"; return; }
-  await cargar();
-  aplicarTema();
-}catch(err){
-  if(/sesi[oó]n|token|credencial/i.test(err.message)){localStorage.removeItem(TK);return vLogin()}
-  $("#main").innerHTML=`<div class="lg"><div class="card lc"><div class="lb" style="flex-direction:column;align-items:center;gap:8px;margin-bottom:12px"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--pri),var(--acc));color:#fff;box-shadow:0 6px 20px rgba(13,110,253,.35)">${ic("shield",32)}</span><div style="text-align:center"><b style="font-size:24px;font-weight:700;letter-spacing:-.02em;display:block">OrtoSistema</b><span class="mu" style="font-size:12px">Gestión Ortopédica</span></div></div><h1>No se pudo conectar</h1><p class="mu">${esc(err.message)}</p><p class="mu">Revisa que la API esté encendida y vuelve a intentarlo.</p><button class="btn p" id="rbt" style="width:100%">Reintentar</button></div></div>`;
-  const b=$("#rbt");if(b)b.onclick=()=>boot();return;
+if(enter){
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  $("#side").style.display="none";
+  vLogin();
+  estadoFondo();
+  return;
 }
-draw()}
+if(!token()){location.href="portada.html";return;}
+estadoFondo();
+skelOn();
+(async()=>{
+  try{await cargar();aplicarTema()}
+  catch(err){
+    skelOff();
+    if(/sesi[oó]n|token|credencial/i.test(err.message)){localStorage.removeItem(TK);S.user=null;return vLogin()}
+    $("#main").innerHTML=`<div class="lg"><div class="card lc"><div class="lb" style="flex-direction:column;align-items:center;gap:8px;margin-bottom:12px"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--pri),var(--acc));color:#fff;box-shadow:0 6px 20px rgba(13,110,253,.35)">${ic("shield",32)}</span><div style="text-align:center"><b style="font-size:24px;font-weight:700;letter-spacing:-.02em;display:block">OrtoSistema</b><span class="mu" style="font-size:12px">Gestión Ortopédica</span></div></div><h1>No se pudo conectar</h1><p class="mu">${esc(err.message)}</p><p class="mu">Revisa que la API esté encendida y vuelve a intentarlo.</p><button class="btn p" id="rbt" style="width:100%">Reintentar</button></div></div>`;
+    const b=$("#rbt");if(b)b.onclick=()=>boot();return;
+  }
+  draw();
+})();
+}
 const BI=[[/^(\+\s*)?(Nuevo|Nueva|Agendar|Programar|Asignar|Agregar|Crear)/i,"plus"],[/^(\+\s*)?(Subir|Importar)/i,"up"],[/^(Guardar|Registrar)/i,"save"],[/^(Editar|Cambiar estado|Reprogramar)/i,"edit"],[/^(Eliminar|Borrar|Quitar|Cancelar cita)/i,"trash"],[/^Descargar/i,"dl"],[/^(Cancelar|Cerrar)/i,"x"],[/^(Activar|Activo)/i,"usercheck"],[/^(Abrir|Expediente)/i,"folder"],[/^(Restablecer|Limpiar)/i,"ref"],[/^Verificar/i,"shieldcheck"],[/^Seleccionar/i,"ok"],[/^Copiar/i,"doc"],[/^Antecedentes/i,"clip"],[/^Evaluaci/i,"act"],[/^(Confirmar|Marcar|Pasar|Listo|Entrar)/i,"ok"],[/^D[ií]a anterior|^Volver|^Anterior/i,"chevl"],[/^D[ií]a siguiente|^Siguiente/i,"chevr"],[/^Hoy$/i,"cal"]];
 function iconize(root){root.querySelectorAll("button.btn:not([data-ic])").forEach(b=>{b.dataset.ic="1";if(b.querySelector("svg")||b.classList.contains("mb"))return;const t=b.textContent.trim(),m=BI.find(([r])=>r.test(t));if(/^(Eliminar|Borrar|Quitar|Cancelar cita)/i.test(t))b.classList.add("d");if(m)b.innerHTML=ic(m[1],16)+" "+b.innerHTML.replace(/^\s*\+\s*/,"")})}
 function eyes(root){root.querySelectorAll('input[type="password"]:not([data-eye])').forEach(i=>{i.dataset.eye="1";const w=document.createElement("span");w.className="pw";i.parentNode.insertBefore(w,i);w.appendChild(i);

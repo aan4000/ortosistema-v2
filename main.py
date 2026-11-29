@@ -954,11 +954,13 @@ def funciones_restaurar(u=Depends(solo_admin)):
 
 # ---------- Datos ----------
 @app.get("/api/todo")
-def todo(u=Depends(usuario_actual)):
-    """Todo lo que el rol puede leer, en una sola llamada (lo usa el front-end al entrar)."""
+def todo(rapido: int = 0, u=Depends(usuario_actual)):
+    """Datos de arranque. rapido=1 deja fuera el tarifario (se carga bajo demanda)."""
     out: dict = {}
     with pool.connection() as c:
         for t, cols in TABLAS.items():
+            if rapido and t == "tarifario":
+                continue
             if not puede(u["rol"], "leer", t):
                 continue
             extra = ", (archivo is not null) as tiene" if t == "documentos" else ""
@@ -969,6 +971,16 @@ def todo(u=Depends(usuario_actual)):
             out["_imagenes"] = c.execute(
                 "select id, estudio_id from imagenes_estudio order by id").fetchall()
     return out
+
+
+@app.get("/api/tarifario")
+def tarifario(u=Depends(usuario_actual)):
+    """Catálogo de procedimientos: se pide solo cuando se abre una sección que lo usa."""
+    if not puede(u["rol"], "leer", "tarifario"):
+        return {"tarifario": []}
+    with pool.connection() as c:
+        r = c.execute(f"select id,{','.join(TABLAS['tarifario'])} from tarifario order by id").fetchall()
+    return {"tarifario": r}
 
 
 @app.get("/api/medicos")
