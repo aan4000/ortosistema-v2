@@ -1253,7 +1253,7 @@ function verPreauth(i){
     <div class="actions">
       <button class="btn primary" onclick="window.print()">Imprimir</button>
       <button class="btn" onclick="window.location.href=${JSON.stringify(mailto)}">Enviar por correo</button>
-      <button class="btn" onclick="window.close()">Cerrar</button>
+      <button class="btn" onclick="window.close()" aria-label="Cerrar" title="Cerrar" style="width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
   </div>
   </body></html>`;
@@ -1373,7 +1373,7 @@ function recPrint(id){
       <button class="btn p" id="rc_print">${ic("printer",14)} Imprimir</button>
       <button class="btn" id="rc_wa">${ic("message-circle",14)} WhatsApp</button>
       <button class="btn" id="rc_mail">${ic("mail",14)} Correo</button>
-      <button class="btn" id="rc_close">Cerrar</button>
+      <button class="icb" id="rc_close" data-tip="Cerrar" aria-label="Cerrar">${ic("x",18)}</button>
     </div>`, "w");
   const inc=k=>{const c=o.querySelector("#rc_"+k);return !!c&&c.checked};
   const blocks=()=>{
@@ -2096,7 +2096,7 @@ function rxPrint(idx){
       <button class="btn p" id="rxp_print">${ic("printer",14)} Imprimir</button>
       <button class="btn" id="rxp_wa">${ic("message-circle",14)} WhatsApp</button>
       <button class="btn" id="rxp_mail">${ic("mail",14)} Correo</button>
-      <button class="btn" id="rxp_close">Cerrar</button>
+      <button class="icb" id="rxp_close" data-tip="Cerrar" aria-label="Cerrar">${ic("x",18)}</button>
     </div>`, "w");
   const selItems=()=>items.filter((_,i)=>{const c=o.querySelector('.rxck[data-i="'+i+'"]');return c&&c.checked});
   const buildText=()=>{
@@ -2190,7 +2190,7 @@ function facPrint(idx){
       <button class="btn p" id="fac_print">${ic("printer",14)} Imprimir</button>
       <button class="btn" id="fac_wa">${ic("message-circle",14)} WhatsApp</button>
       <button class="btn" id="fac_mail">${ic("mail",14)} Correo</button>
-      <button class="btn" id="fac_close">Cerrar</button>
+      <button class="icb" id="fac_close" data-tip="Cerrar" aria-label="Cerrar">${ic("x",18)}</button>
     </div>`, "w");
   const buildText=()=>{
     const incPac=o.querySelector("#fac_pac").checked;
@@ -2784,7 +2784,7 @@ function vStats(){const{P,E,C,F,B}=DB,fin=can("facturacion"),sum=a=>a.reduce((s,
 const kp=[["Pacientes",P.length],["Edad promedio",(P.length?Math.round(P.reduce((s,p)=>s+(+p.e||0),0)/P.length):0)+" años"],["Cirugías",C.length],["Sesiones de fisioterapia",F.length],...(fin?[["Por cobrar",mon(sum(B.filter(x=>x.e=="Pendiente")))],["Cobrado",mon(sum(B.filter(x=>x.e=="Cobrado")))]]:[])];
 const dias={};F.forEach(x=>{(dias[x.f]=dias[x.f]||[]).push(x.d)});
 const pts=Object.entries(dias).sort((a,b)=>d8(a[0]).localeCompare(d8(b[0]))).map(([f,v])=>[f,v.reduce((s,n)=>s+n,0)/v.length]);
-const so=modal(`<div class="row"><h3>Estadísticas</h3><div class="tb"><button class="btn" id="st_print">${ic("printer",14)} Imprimir</button><button class="btn" data-a="x">Cerrar</button></div></div><p class="mu">Resumen del registro de pacientes, la actividad clínica y la facturación. Se calcula al abrir esta ventana.</p>
+const so=modal(`<div class="row"><h3>Estadísticas</h3><div class="tb"><button class="btn" id="st_print">${ic("printer",14)} Imprimir</button><button class="icb" data-a="x" data-tip="Cerrar" aria-label="Cerrar">${ic("x",18)}</button></div></div><p class="mu">Resumen del registro de pacientes, la actividad clínica y la facturación. Se calcula al abrir esta ventana.</p>
 <div class="grid">${kp.map(k=>`<div class="card k"><b>${k[1]}</b>${k[0]}</div>`).join("")}</div>
 <div class="grid g2">${card("Pacientes por seguro",pie(cnt(P,p=>p.s)))}${card("Cirugías por estado",pie(cnt(C,x=>x.e)))}${card("Pacientes por estado de atención",pie(cnt(P,p=>p.ea)))}${card("Pacientes por autorización",pie(cnt(P,p=>effAu(p))))}${fin?card("Facturación por estado (monto)",pie(["Pendiente","Cobrado"].map(e=>[e,sum(B.filter(x=>x.e==e))]),mon)):""}</div>
 ${card("Evolución del dolor (promedio por fecha, escala 0 a 10)",line(pts))}<br>
