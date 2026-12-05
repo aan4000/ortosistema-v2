@@ -152,6 +152,8 @@ tr:hover td{background:var(--pri2)}
 .icb:hover{background:var(--pri2);color:var(--pri);border-color:color-mix(in srgb,var(--pri) 40%,var(--bd));transform:translateY(-1px) scale(1.05)}
 .icb[aria-label="Cerrar"]:hover{background:var(--er);border-color:var(--er);color:#fff;box-shadow:0 4px 12px rgba(220,53,69,.28)}
 .icb[aria-label="Cerrar"]:active{background:#b02a37;border-color:#b02a37}
+.icb[aria-label="Imprimir"]:hover{background:var(--pri);border-color:var(--pri);color:var(--onp);box-shadow:0 4px 12px color-mix(in srgb,var(--pri) 32%,transparent)}
+.icb[aria-label="Imprimir"]:active{background:var(--pri);border-color:var(--pri);color:var(--onp);filter:brightness(.92)}
 .icb:active{transform:translateY(1px)}
 .icb:disabled{opacity:.45;cursor:not-allowed}
 .icb.p{background:var(--pri);border-color:var(--pri);color:var(--onp)}
@@ -414,6 +416,10 @@ td .btn,.acts .icb{min-height:28px;height:28px;padding:0 8px;font-size:11.5px}
 .icb[data-tip]:hover::after,.icb[data-tip]:focus-visible::after{display:block}
 @keyframes tipIn{from{opacity:0;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @media(prefers-reduced-motion:reduce){.icb[data-tip]::after{animation:none}}
+/* Tooltips dentro de modales: debajo del botón y alineados a la derecha para que
+   el overflow:auto de .md no los recorte (sobre todo en Estadísticas). */
+.md .icb[data-tip]::after{bottom:auto;top:calc(100% + 8px);left:auto;right:0;transform-origin:top right;transform:translateY(-4px) scale(.97);animation:none}
+.md .icb[data-tip]:hover::after,.md .icb[data-tip]:focus-visible::after{transform:translateY(0) scale(1)}
 /* Ruta clínica del paciente: estado médico actual y sección sugerida. */
 .acts-edit{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:8px 0 12px}
 .acts-edit .icb{width:30px;height:30px;min-height:30px;padding:0;flex:none;border-radius:7px}
@@ -2788,7 +2794,7 @@ function vStats(){const{P,E,C,F,B}=DB,fin=can("facturacion"),sum=a=>a.reduce((s,
 const kp=[["Pacientes",P.length],["Edad promedio",(P.length?Math.round(P.reduce((s,p)=>s+(+p.e||0),0)/P.length):0)+" años"],["Cirugías",C.length],["Sesiones de fisioterapia",F.length],...(fin?[["Por cobrar",mon(sum(B.filter(x=>x.e=="Pendiente")))],["Cobrado",mon(sum(B.filter(x=>x.e=="Cobrado")))]]:[])];
 const dias={};F.forEach(x=>{(dias[x.f]=dias[x.f]||[]).push(x.d)});
 const pts=Object.entries(dias).sort((a,b)=>d8(a[0]).localeCompare(d8(b[0]))).map(([f,v])=>[f,v.reduce((s,n)=>s+n,0)/v.length]);
-const so=modal(`<div class="row"><h3>Estadísticas</h3><div class="tb"><button class="btn" id="st_print">${ic("printer",14)} Imprimir</button><button class="icb" data-a="x" data-tip="Cerrar" aria-label="Cerrar">${ic("x",18)}</button></div></div><p class="mu">Resumen del registro de pacientes, la actividad clínica y la facturación. Se calcula al abrir esta ventana.</p>
+const so=modal(`<div class="row"><h3>Estadísticas</h3><div class="tb"><button class="icb" id="st_print" data-tip="Imprimir" aria-label="Imprimir">${ic("printer",18)}</button><button class="icb" data-a="x" data-tip="Cerrar" aria-label="Cerrar">${ic("x",18)}</button></div></div><p class="mu">Resumen del registro de pacientes, la actividad clínica y la facturación. Se calcula al abrir esta ventana.</p>
 <div class="grid">${kp.map(k=>`<div class="card k"><b>${k[1]}</b>${k[0]}</div>`).join("")}</div>
 <div class="grid g2">${card("Pacientes por seguro",pie(cnt(P,p=>p.s)))}${card("Cirugías por estado",pie(cnt(C,x=>x.e)))}${card("Pacientes por estado de atención",pie(cnt(P,p=>p.ea)))}${card("Pacientes por autorización",pie(cnt(P,p=>effAu(p))))}${fin?card("Facturación por estado (monto)",pie(["Pendiente","Cobrado"].map(e=>[e,sum(B.filter(x=>x.e==e))]),mon)):""}</div>
 ${card("Evolución del dolor (promedio por fecha, escala 0 a 10)",line(pts))}<br>
