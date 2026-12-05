@@ -50,6 +50,8 @@ a{color:var(--pri)}h2{font-size:24px;margin:8px 0}h3{font-size:18px;margin:0 0 8
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes bounceIn{0%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.05)}70%{transform:scale(.9)}100%{transform:scale(1)}}
 @keyframes secUpH{0%{opacity:0;transform:translate3d(12px,0,0)}100%{opacity:1;transform:none}}
+@keyframes girar{to{transform:rotate(360deg)}}
+.girando svg{animation:girar 1s linear infinite}
 .pg.entra{animation:secIn 1s cubic-bezier(.16,.84,.28,1) both;will-change:transform,opacity}
 .pg.entra-der{will-change:transform,opacity}
 .pg.entra-der>:not(.ph){animation:secUpH .4s cubic-bezier(.2,.8,.2,1) both}
@@ -587,6 +589,13 @@ const O0=()=>[["Miembro superior","Cabestrillo de hombro"],["Miembro superior","
 /* ===== Capa de datos: API FastAPI + PostgreSQL (Neon) ===== */
 const TK="orto_token";
 const token=()=>localStorage.getItem(TK)||"";
+function tokenExpirada(){
+  const t=token(); if(!t) return true;
+  try{
+    const p=JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+    return !p.exp || (p.exp*1000 < Date.now()-5000);
+  }catch(e){ return true; }
+}
 async function api(ruta,cfg={}){
   const h={...(cfg.body?{"Content-Type":"application/json"}:{}),...(cfg.headers||{})};
   if(token())h.Authorization="Bearer "+token();
@@ -810,12 +819,13 @@ const MOD=[["agenda","Agenda"],["pacientes","Pacientes"],["procedimientos","Proc
 const PM0=()=>({medico:["agenda","pacientes","procedimientos","ortesis","quirofano","estudios","documentos","rehab","referimientos","autorizaciones","facturacion","recetas"],enfermeria:["agenda","pacientes","estudios","documentos","ortesis","recetas"],secretaria:["agenda","pacientes","procedimientos","estudios","documentos","ortesis","referimientos","autorizaciones","facturacion","recetas"],fisio:["agenda","pacientes","rehab","ortesis","estudios","documentos"],facturacion:["agenda","pacientes","procedimientos","autorizaciones","facturacion","referimientos"]});
 const can=k=>k=="inicio"||k=="ayuda"||!!(S.user&&(S.user.rol=="admin"||((S.user.modulos!=null?S.user.modulos:(DB.PM[S.user.rol]||[])).includes(k))));
 /* ===== Sesión y usuarios ===== */
-async function entrar(usuario,password){
-  const r=await api("/api/login",{method:"POST",body:{usuario,password}});
+async function entrar(usuario,password,progreso=()=>{}){
+  const r=await api("/api/login",{method:"POST",body:{usuario,password},timeout:60000});
   localStorage.setItem(TK,r.token);
   localStorage.setItem("orto_landing_done","1");
   localStorage.setItem("orto_clinica",S.clinica||localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín");
   if(r.debe_cambiar_clave){S.tmp=password;S.user={u:usuario,nombre:r.nombre,rol:r.rol};return vForzar()}
+  progreso("Cargando tus datos…");
   await cargar();
   aplicarTema();
   S.route="inicio";
@@ -856,11 +866,15 @@ function rst(){
   paso1();
 }
 function vLogin(){if(S.nuevo)return vSetup();$("#main").innerHTML=`<div class="lg"><div class="card lc"><div class="lb" style="flex-direction:column;align-items:center;gap:8px;margin-bottom:12px"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--pri),var(--acc));color:#fff;box-shadow:0 6px 20px rgba(13,110,253,.35)">${ic("shield",32)}</span><div style="text-align:center"><b style="font-size:24px;font-weight:700;letter-spacing:-.02em;display:block">OrtoSistema</b><span class="mu" style="font-size:12px">Gestión Ortopédica</span></div></div><h1>Iniciar sesión</h1><p class="mu">Entra con tu usuario y contraseña.</p><label class="mu">Clínica<select id="lc" style="margin-bottom:4px"><option value="Centro Médico Corominas Pepín">Centro Médico Corominas Pepín</option><option value="Clínica SID (Clisid)">Clínica SID (Clisid)</option><option value="Gastrocard">Gastrocard</option><option value="Centro de Especialidades Médicas San Antonio de Guerra">Centro de Especialidades Médicas San Antonio de Guerra</option><option value="Alcántara y González">Alcántara y González</option><option value="Plaza de la Salud">Plaza de la Salud</option><option value="Traumatólogo Nay Arias Lora">Traumatólogo Nay Arias Lora</option></select></label><label class="mu">Usuario<input id="lu" autocomplete="username" placeholder="tu_usuario"></label><label class="mu">Contraseña<input id="lp" type="password" autocomplete="current-password" placeholder="••••••••••"></label><div class="er2" id="le" role="alert"></div><button class="btn p" id="lb2" style="width:100%">${ic("unlock",16)} Entrar</button><button class="btn" data-a="rst">${ic("key",16)} ¿Olvidaste tu contraseña?</button></div></div>`;
-const go2=async()=>{const b=$("#lb2"),er=m=>{$("#le").textContent=m};
+const go2=async()=>{const b=$("#lb2"),er=m=>{const e=$("#le");if(e)e.textContent=m};
 const u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value,clinica=$("#lc")?$("#lc").value:"Centro Médico Corominas Pepín";localStorage.setItem("orto_clinica",clinica);S.clinica=clinica;
 if(!u||!p)return er("Escribe tu usuario y contraseña.");
-b.disabled=true;er("");
-try{await entrar(u,p)}catch(e){b.disabled=false;er(e.message)}};
+if(b.disabled)return;
+b.disabled=true;b.setAttribute("aria-busy","true");b.classList.add("girando");b.innerHTML=ic("refresh",16)+" Entrando…";er("Conectando con el servidor…");
+const aviso=setTimeout(()=>{const e=$("#le");if(e&&/Conectando/.test(e.textContent))e.textContent="El servidor está iniciando. Puede tardar unos segundos…"},3000);
+try{await entrar(u,p,m=>er(m))}
+catch(e){b.disabled=false;b.removeAttribute("aria-busy");b.classList.remove("girando");b.innerHTML=ic("unlock",16)+" Entrar";er(e.message)}
+finally{clearTimeout(aviso)}};
 $("#lb2").onclick=go2;$("#lp").onkeydown=e=>{if(e.key=="Enter")go2()};$("#lu").focus()}
 function vAdmin(b){const tabs=[["admin","Usuarios","users"],["admin-funciones","Funciones por rol","shield"],["admin-seguridad","Seguridad y actividad","act"],["admin-whatsapp","WhatsApp","wa"]];
 const T=`<div class="tabs">${tabs.map(([r,l,i])=>`<button class="${(b||"admin")==r?"on":""}" data-r="${r}">${ic(i,14)} ${l}</button>`).join("")}</div>`,R3=["medico","enfermeria","secretaria","fisio","facturacion"];
@@ -2838,7 +2852,14 @@ else if(g.id=="nx"){const row=document.getElementById("nvrow"),a=document.getEle
 else if(g.classList&&g.classList.contains("mb")){mbUpd(g)}});
 document.addEventListener("input",e=>{const d=e.target.dataset;if(e.target.type=="range"&&e.target.id){const o=document.getElementById(e.target.id+"o");if(o)o.textContent=e.target.value+"/10"}if(d.pf=="q"){S.pf.q=e.target.value;$("#pcl").innerHTML=listaProc().html}else if(e.target.id&&e.target.id.endsWith("_other")){const id=e.target.id.replace("_other","");const hid=document.getElementById(id);if(hid&&hid.tagName!=="SELECT")hid.value=e.target.value}else if(d.pa=="dr")S.pa.dr=e.target.value;else if(d.of=="q"){S.of.q=e.target.value;$("#ocl").innerHTML=listaOrt().html}else if(d.oa=="dr"||d.oa=="ind")S.oa[d.oa]=e.target.value});
 function aplicarTema(){const t=localStorage.getItem("orto_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}
+let _warm=null;
+function calentar(){
+  if(_warm)return _warm;
+  _warm=api("/api/salud",{timeout:60000}).catch(()=>{}).finally(()=>{_warm=null});
+  return _warm;
+}
 function estadoFondo(){
+  calentar();
   return api("/api/estado",{timeout:8000}).then(e=>{
     S.nuevo=!!e.requiere_registro;
     if(e.fecha){const d=new Date(e.fecha+"T00:00:00");hoy=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
@@ -2856,7 +2877,7 @@ if(enter){
   estadoFondo();
   return;
 }
-if(!token()){location.href="portada.html";return;}
+if(!token()||tokenExpirada()){localStorage.removeItem(TK);location.href="portada.html";return;}
 estadoFondo();
 skelOn();
 (async()=>{
@@ -2867,7 +2888,7 @@ skelOn();
     $("#main").innerHTML=`<div class="lg"><div class="card lc"><div class="lb" style="flex-direction:column;align-items:center;gap:8px;margin-bottom:12px"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--pri),var(--acc));color:#fff;box-shadow:0 6px 20px rgba(13,110,253,.35)">${ic("shield",32)}</span><div style="text-align:center"><b style="font-size:24px;font-weight:700;letter-spacing:-.02em;display:block">OrtoSistema</b><span class="mu" style="font-size:12px">Gestión Ortopédica</span></div></div><h1>No se pudo conectar</h1><p class="mu">${esc(err.message)}</p><p class="mu">Revisa que la API esté encendida y vuelve a intentarlo.</p><button class="btn p" id="rbt" style="width:100%">Reintentar</button></div></div>`;
     const b=$("#rbt");if(b)b.onclick=()=>boot();return;
   }
-  draw();
+  try{draw()}catch(err){skelOff();console.error(err);$("#main").innerHTML=`<div class="lg"><div class="card lc"><h1>Error al abrir</h1><p class="mu">${esc(err.message||String(err))}</p><button class="btn p" id="rbt" style="width:100%">Reintentar</button></div></div>`;const b=$("#rbt");if(b)b.onclick=()=>location.reload();}
 })();
 }
 const BI=[[/^(\+\s*)?(Nuevo|Nueva|Agendar|Programar|Asignar|Agregar|Crear)/i,"plus"],[/^(\+\s*)?(Subir|Importar)/i,"up"],[/^(Guardar|Registrar)/i,"save"],[/^(Editar|Cambiar estado|Reprogramar)/i,"edit"],[/^(Eliminar|Borrar|Quitar|Cancelar cita)/i,"trash"],[/^Descargar/i,"dl"],[/^(Cancelar|Cerrar)/i,"x"],[/^(Activar|Activo)/i,"usercheck"],[/^(Abrir|Expediente)/i,"folder"],[/^(Restablecer|Limpiar)/i,"ref"],[/^Verificar/i,"shieldcheck"],[/^Seleccionar/i,"ok"],[/^Copiar/i,"doc"],[/^Antecedentes/i,"clip"],[/^Evaluaci/i,"act"],[/^(Confirmar|Marcar|Pasar|Listo|Entrar)/i,"ok"],[/^D[ií]a anterior|^Volver|^Anterior/i,"chevl"],[/^D[ií]a siguiente|^Siguiente/i,"chevr"],[/^Hoy$/i,"cal"]];

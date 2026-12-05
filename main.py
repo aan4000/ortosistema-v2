@@ -276,7 +276,10 @@ def login(d: Login, req: Request):
     with pool.connection() as c:
         u = c.execute("select * from usuarios where lower(usuario)=%s and activo",
                       (d.usuario.lower(),)).fetchone()
-    if not u or not bcrypt.checkpw(d.password.encode(), u["password_hash"].encode()):
+        ok = bool(u) and bcrypt.checkpw(d.password.encode(), u["password_hash"].encode())
+        if ok:
+            c.execute("update usuarios set ultimo_ingreso=now() where id=%s", (u["id"],))
+    if not ok:
         INTENTOS[k] = (fallos + 1, time.time())
         raise HTTPException(401, "Usuario o contraseña incorrectos")
     INTENTOS.pop(k, None)
@@ -284,8 +287,6 @@ def login(d: Login, req: Request):
     token = jwt.encode({"sub": u["usuario"], "rol": u["rol"], "nombre": u["nombre"],
                         "ver": int(u["token_version"]), "exp": exp},
                        JWT_SECRET, algorithm="HS256")
-    with pool.connection() as c:
-        c.execute("update usuarios set ultimo_ingreso=now() where id=%s", (u["id"],))
     return {"token": token, "rol": u["rol"], "nombre": u["nombre"],
             "debe_cambiar_clave": bool(u.get("debe_cambiar_clave"))}
 

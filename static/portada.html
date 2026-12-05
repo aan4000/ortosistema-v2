@@ -408,5 +408,7 @@ footer a:hover{color:var(--primary)}
   paint();
 })();
 </script>
+<script>/* Despierta la base mientras el usuario decide entrar: el login responde antes. */
+try{fetch('/api/salud',{cache:'no-store'}).catch(function(){})}catch(e){}</script>
 </body>
 </html>
