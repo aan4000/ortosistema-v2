@@ -75,7 +75,8 @@ input,select,textarea{width:100%;min-height:42px;padding:9px 12px;border:1px sol
 .card:hover{box-shadow:var(--sh-hover);transform:translateY(-2px);border-color:color-mix(in srgb,var(--pri) 20%,var(--bd))}
 .grid{display:grid;gap:18px;margin:18px 0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.k{display:block;text-decoration:none;color:var(--tx);transition:transform var(--transition-base),box-shadow var(--transition-base)}.k b{display:block;font-size:28px;color:var(--pri)}
+.k{display:block;position:relative;text-decoration:none;color:var(--tx);transition:transform var(--transition-base),box-shadow var(--transition-base)}.k b{display:block;font-size:28px;color:var(--pri)}
+.k::after{pointer-events:none;border-radius:inherit}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .mu{color:var(--sec);font-size:13px}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
@@ -149,6 +150,8 @@ tr:hover td{background:var(--pri2)}
 .tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tb input[type=range]{width:120px;min-height:0;padding:0}
 .icb{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--sec);cursor:pointer;transition:background var(--transition-fast),color var(--transition-fast),border-color var(--transition-fast),transform var(--transition-fast),box-shadow var(--transition-fast)}
 .icb:hover{background:var(--pri2);color:var(--pri);border-color:color-mix(in srgb,var(--pri) 40%,var(--bd));transform:translateY(-1px) scale(1.05)}
+.icb[aria-label="Cerrar"]:hover{background:var(--er);border-color:var(--er);color:#fff;box-shadow:0 4px 12px rgba(220,53,69,.28)}
+.icb[aria-label="Cerrar"]:active{background:#b02a37;border-color:#b02a37}
 .icb:active{transform:translateY(1px)}
 .icb:disabled{opacity:.45;cursor:not-allowed}
 .icb.p{background:var(--pri);border-color:var(--pri);color:var(--onp)}
@@ -1185,6 +1188,7 @@ function verPreauth(i){
     .btn:hover{background:#1e3a8a;color:#fff;transform:translateY(-1px)}
     .btn.primary{background:#1e3a8a;color:#fff}
     .btn.primary:hover{background:#16307a}
+    .btn[aria-label="Cerrar"]:hover{background:#dc3545;border-color:#dc3545;color:#fff}
     .footer{text-align:center;font-size:10px;color:#888;margin-top:16px;padding-top:8px;border-top:1px solid #ddd}
     @media print{
       body{margin:0;padding:12px}
