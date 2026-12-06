@@ -152,8 +152,8 @@ tr:hover td{background:var(--pri2)}
 .icb:hover{background:var(--pri2);color:var(--pri);border-color:color-mix(in srgb,var(--pri) 40%,var(--bd));transform:translateY(-1px) scale(1.05)}
 .icb[aria-label="Cerrar"]:hover{background:var(--er);border-color:var(--er);color:#fff;box-shadow:0 4px 12px rgba(220,53,69,.28)}
 .icb[aria-label="Cerrar"]:active{background:#b02a37;border-color:#b02a37}
-.icb[aria-label="Imprimir"]:hover{background:var(--pri);border-color:var(--pri);color:var(--onp);box-shadow:0 4px 12px color-mix(in srgb,var(--pri) 32%,transparent)}
-.icb[aria-label="Imprimir"]:active{background:var(--pri);border-color:var(--pri);color:var(--onp);filter:brightness(.92)}
+.icb[aria-label="Imprimir"]:hover,.icb[aria-label="Ver"]:hover{background:var(--pri);border-color:var(--pri);color:var(--onp);box-shadow:0 4px 12px color-mix(in srgb,var(--pri) 32%,transparent)}
+.icb[aria-label="Imprimir"]:active,.icb[aria-label="Ver"]:active{background:var(--pri);border-color:var(--pri);color:var(--onp);filter:brightness(.92)}
 .icb:active{transform:translateY(1px)}
 .icb:disabled{opacity:.45;cursor:not-allowed}
 .icb.p{background:var(--pri);border-color:var(--pri);color:var(--onp)}
@@ -416,10 +416,11 @@ td .btn,.acts .icb{min-height:28px;height:28px;padding:0 8px;font-size:11.5px}
 .icb[data-tip]:hover::after,.icb[data-tip]:focus-visible::after{display:block}
 @keyframes tipIn{from{opacity:0;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @media(prefers-reduced-motion:reduce){.icb[data-tip]::after{animation:none}}
-/* Tooltips dentro de modales: debajo del botón y alineados a la derecha para que
-   el overflow:auto de .md no los recorte (sobre todo en Estadísticas). */
-.md .icb[data-tip]::after{bottom:auto;top:calc(100% + 8px);left:auto;right:0;transform-origin:top right;transform:translateY(-4px) scale(.97);animation:none}
-.md .icb[data-tip]:hover::after,.md .icb[data-tip]:focus-visible::after{transform:translateY(0) scale(1)}
+/* Tooltips de la cabecera de los modales: debajo del botón y alineados a la
+   derecha para que el overflow:auto de .md no los recorte (Estadísticas, etc.).
+   Los botones del pie conservan el tooltip superior, que no se recorta. */
+.md .row .icb[data-tip]::after{bottom:auto;top:calc(100% + 8px);left:auto;right:0;transform-origin:top right;transform:translateY(-4px) scale(.97);animation:none}
+.md .row .icb[data-tip]:hover::after,.md .row .icb[data-tip]:focus-visible::after{transform:translateY(0) scale(1)}
 /* Ruta clínica del paciente: estado médico actual y sección sugerida. */
 .acts-edit{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:8px 0 12px}
 .acts-edit .icb{width:30px;height:30px;min-height:30px;padding:0;flex:none;border-radius:7px}
@@ -1379,7 +1380,7 @@ function recPrint(id){
     <p class="mu" style="margin:8px 0 0">${p.em?"Correo: "+esc(p.em):"Paciente sin correo registrado"} · ${p.tl?"WhatsApp: "+esc(p.tl):"sin teléfono registrado"}</p>
     <div class="er2" id="rc_er" role="alert"></div>
     <div class="tb" style="margin-top:12px">
-      <button class="btn" id="rc_view">${ic("eye",14)} Ver</button>
+      <button class="icb" id="rc_view" data-tip="Ver" aria-label="Ver">${ic("eye",18)}</button>
       <button class="btn p" id="rc_print">${ic("printer",14)} Imprimir</button>
       <button class="btn" id="rc_wa">${ic("message-circle",14)} WhatsApp</button>
       <button class="btn" id="rc_mail">${ic("mail",14)} Correo</button>
@@ -2028,7 +2029,7 @@ function fConstancia(pid){
     <label class="mu" for="co_dx">Diagnóstico / motivo de la constancia</label><textarea id="co_dx" rows="2">${esc(dx)}</textarea>
     <div class="fg"><div><label>Duración indicada (opcional)<input id="co_dur" type="number" min="1" max="365" placeholder="Ej. 5"></label></div><div><label>Unidad<select id="co_uni">${UND_TIEMPO.map(([u,n])=>`<option value="${u}">${n}</option>`).join("")}</select></label></div></div>
     <label class="mu" for="co_txt">Texto adicional (opcional)</label><textarea id="co_txt" rows="2" placeholder="Ej. Se expide para presentar ante la empresa..."></textarea>
-    <div class="tb" style="margin-top:12px"><button class="btn" id="co_cancel">Cancelar</button><button class="btn" id="co_view">${ic("eye",16)} Ver</button><button class="btn p" id="co_print">${ic("printer",16)} Imprimir</button></div>`, "w");
+    <div class="tb" style="margin-top:12px"><button class="btn" id="co_cancel">Cancelar</button><button class="icb" id="co_view" data-tip="Ver" aria-label="Ver">${ic("eye",18)}</button><button class="btn p" id="co_print">${ic("printer",16)} Imprimir</button></div>`, "w");
   const q=x=>o.querySelector(x),val=x=>q(x).value.trim();
   q("#co_cancel").onclick=()=>o.remove();
   const build=()=>{
@@ -2064,7 +2065,7 @@ function fLicencia(pid){
     <div class="fg"><div><label>Prestadora de salud<input id="li_ins" value="${esc(m.ins)}"></label></div><div><label>Médico tratante<input id="li_dr" value="${esc(m.dr)}"></label></div></div>
     <div class="fg"><div><label>Cédula profesional del médico<input id="li_ced" value="${esc(m.ced)}"></label></div><div><label>Exequátur<input id="li_ex" value="${esc(m.ex)}"></label></div></div>
     <div class="er2" id="li_er" role="alert"></div>
-    <div class="tb" style="margin-top:12px"><button class="btn" id="li_cancel">Cancelar</button><button class="btn" id="li_view">${ic("eye",16)} Ver</button><button class="btn p" id="li_print">${ic("printer",16)} Imprimir</button></div>`, "w");
+    <div class="tb" style="margin-top:12px"><button class="btn" id="li_cancel">Cancelar</button><button class="icb" id="li_view" data-tip="Ver" aria-label="Ver">${ic("eye",18)}</button><button class="btn p" id="li_print">${ic("printer",16)} Imprimir</button></div>`, "w");
   const q=x=>o.querySelector(x),val=x=>q(x).value.trim();
   const upd=()=>{q("#li_fin").textContent=dmy(finDe(val("#li_ini"),val("#li_dias"),val("#li_uni")))||"—"};
   q("#li_ini").oninput=upd;q("#li_dias").oninput=upd;q("#li_uni").onchange=upd;
@@ -2102,7 +2103,7 @@ function rxPrint(idx){
     <label class="ck" style="display:block;margin:8px 0"><input type="checkbox" id="rxck_med" checked> Incluir medico y fecha</label>
     <div class="er2" id="rxp_er" role="alert"></div>
     <div class="tb" style="margin-top:12px">
-      <button class="btn" id="rxp_view">${ic("eye",14)} Ver</button>
+      <button class="icb" id="rxp_view" data-tip="Ver" aria-label="Ver">${ic("eye",18)}</button>
       <button class="btn p" id="rxp_print">${ic("printer",14)} Imprimir</button>
       <button class="btn" id="rxp_wa">${ic("message-circle",14)} WhatsApp</button>
       <button class="btn" id="rxp_mail">${ic("mail",14)} Correo</button>
@@ -2196,7 +2197,7 @@ function facPrint(idx){
     <label class="ck" style="display:block;margin:8px 0"><input type="checkbox" id="fac_med" checked> Incluir m?dico y fecha</label>
     <div class="er2" id="fac_er" role="alert"></div>
     <div class="tb" style="margin-top:12px">
-      <button class="btn" id="fac_view">${ic("eye",14)} Ver</button>
+      <button class="icb" id="fac_view" data-tip="Ver" aria-label="Ver">${ic("eye",18)}</button>
       <button class="btn p" id="fac_print">${ic("printer",14)} Imprimir</button>
       <button class="btn" id="fac_wa">${ic("message-circle",14)} WhatsApp</button>
       <button class="btn" id="fac_mail">${ic("mail",14)} Correo</button>
@@ -2557,7 +2558,7 @@ if(t=="date"){if(!v)return er("Elige la fecha en el calendario.");v=dmy(v)}else 
 r[f]=v}
 try{Object.assign(x,r);x.v=null;await editarK(k,x);o.remove();draw()}catch(e){er(e.message)}};
 o.querySelector("#rgd").onclick=()=>{o.remove();conf("¿Eliminar este registro de "+(pk(x.p).n||"el paciente")+"? Esta acción no se puede deshacer.",async()=>{try{await borrarK(k,x);DB[k].splice(i,1);draw()}catch(e){toast(e.message)}})}}
-const tDocs=(r,sp=true)=>tbl([...(sp?["Paciente"]:[]),"Documento","Tipo","Fecha","Tamaño","Verificación",""],r.map(([x,i])=>[...(sp?[pl(x.p)]:[]),esc(x.t),esc(x.tp||"—"),x.f||"—",x.sz?Math.round(x.sz/1024)+" KB":"—",vb(x),(x.k?`<button class="btn" data-a="vd:${i}">${ic("eye",14)} Ver</button> <button class="btn" data-a="dd:${i}">${ic("dl",14)} Descargar</button> `:'<span class="mu">Sin archivo</span> ')+`<button class="btn" data-a="vf:D.${i}">${ic("shieldcheck",14)} ${x.v?"Quitar verificación":"Verificar"}</button> <button class="btn" data-a="dx:${i}">${ic("trash",14)} Eliminar</button>`]));
+const tDocs=(r,sp=true)=>tbl([...(sp?["Paciente"]:[]),"Documento","Tipo","Fecha","Tamaño","Verificación",""],r.map(([x,i])=>[...(sp?[pl(x.p)]:[]),esc(x.t),esc(x.tp||"—"),x.f||"—",x.sz?Math.round(x.sz/1024)+" KB":"—",vb(x),(x.k?`<button class="icb" data-a="vd:${i}" data-tip="Ver" aria-label="Ver">${ic("eye",17)}</button> <button class="btn" data-a="dd:${i}">${ic("dl",14)} Descargar</button> `:'<span class="mu">Sin archivo</span> ')+`<button class="btn" data-a="vf:D.${i}">${ic("shieldcheck",14)} ${x.v?"Quitar verificación":"Verificar"}</button> <button class="btn" data-a="dx:${i}">${ic("trash",14)} Eliminar</button>`]));
 const DOCT=["Consentimiento informado","Informe médico","Receta","Laboratorio","Orden médica","Otro"];
 function vDocs(){const a=S.ap||S.upP||(DB.P[0]&&DB.P[0].id),rows=DB.D.map((x,i)=>[x,i]).filter(([x])=>!S.ap||!S.only||x.p==S.ap);
 return sec("Documentos")+card("Subir documento",`<div class="fg"><div><label class="mu" for="dp">Paciente *</label><select id="dp" disabled>${DB.P.map(p=>`<option value="${p.id}"${p.id==a?" selected":""}>${esc(p.n)}</option>`).join("")}</select></div><div><label class="mu" for="dt">Tipo de documento</label><select id="dt">${opt(DOCT)}</select></div><div><label class="mu" for="df">Fecha</label><input id="df" type="date" value="${iso(hoy)}"></div><div><label class="mu" for="dfile">Archivo (máximo 8 MB)</label><div class="filepick" style="margin:10px 0;padding:12px;border:1px dashed var(--bd);border-radius:10px;text-align:center"><span class="mu" id="dfile_name">Ningún archivo seleccionado</span><input id="dfile" type="file" style="display:none"></div></div></div><div class="er2" id="dr2" role="alert"></div><button class="btn p" data-a="sd" style="width:100%">${ic("up",16)} <span id="sd_label">Seleccionar y subir documento</span></button>`)+"<br>"+card(`Documentos (${rows.length})`,tDocs(rows))}
