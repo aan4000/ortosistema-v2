@@ -421,6 +421,17 @@ td .btn,.acts .icb{min-height:28px;height:28px;padding:0 8px;font-size:11.5px}
    Los botones del pie conservan el tooltip superior, que no se recorta. */
 .md .row .icb[data-tip]::after{bottom:auto;top:calc(100% + 8px);left:auto;right:0;transform-origin:top right;transform:translateY(-4px) scale(.97);animation:none}
 .md .row .icb[data-tip]:hover::after,.md .row .icb[data-tip]:focus-visible::after{transform:translateY(0) scale(1)}
+/* Botones de guardado en curso: ocultan su etiqueta y muestran un giro. */
+.btn.cargando{position:relative;pointer-events:none;opacity:.85;color:transparent!important}
+.btn.cargando svg{opacity:0}
+.btn.cargando::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid var(--pri);border-right-color:transparent;border-radius:50%;animation:giro .7s linear infinite}
+.btn.cargando.p::after{border-color:var(--onp);border-right-color:transparent}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.btn.cargando::after{animation-duration:1.8s}}
+/* Cierre flotante para los modales que no traen botón de cerrar. */
+.md{position:relative}
+.md.has-close{padding-right:58px}
+.md>.mdclose{position:absolute;top:10px;right:10px;z-index:5}
 /* Ruta clínica del paciente: estado médico actual y sección sugerida. */
 .acts-edit{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:8px 0 12px}
 .acts-edit .icb{width:30px;height:30px;min-height:30px;padding:0;flex:none;border-radius:7px}
@@ -2902,11 +2913,62 @@ skelOn();
 })();
 }
 const BI=[[/^(\+\s*)?(Nuevo|Nueva|Agendar|Programar|Asignar|Agregar|Crear)/i,"plus"],[/^(\+\s*)?(Subir|Importar)/i,"up"],[/^(Guardar|Registrar)/i,"save"],[/^(Editar|Cambiar estado|Reprogramar)/i,"edit"],[/^(Eliminar|Borrar|Quitar|Cancelar cita)/i,"trash"],[/^Descargar/i,"dl"],[/^(Cancelar|Cerrar)/i,"x"],[/^(Activar|Activo)/i,"usercheck"],[/^(Abrir|Expediente)/i,"folder"],[/^(Restablecer|Limpiar)/i,"ref"],[/^Verificar/i,"shieldcheck"],[/^Seleccionar/i,"ok"],[/^Copiar/i,"doc"],[/^Antecedentes/i,"clip"],[/^Evaluaci/i,"act"],[/^(Confirmar|Marcar|Pasar|Listo|Entrar)/i,"ok"],[/^D[ií]a anterior|^Volver|^Anterior/i,"chevl"],[/^D[ií]a siguiente|^Siguiente/i,"chevr"],[/^Hoy$/i,"cal"]];
-function iconize(root){root.querySelectorAll("button.btn:not([data-ic])").forEach(b=>{b.dataset.ic="1";if(b.querySelector("svg")||b.classList.contains("mb"))return;const t=b.textContent.trim(),m=BI.find(([r])=>r.test(t));if(/^(Eliminar|Borrar|Quitar|Cancelar cita)/i.test(t))b.classList.add("d");if(m)b.innerHTML=ic(m[1],16)+" "+b.innerHTML.replace(/^\s*\+\s*/,"")})}
+/* Estado de carga de los botones de guardado: giro, sin doble envío y
+   restauración al aparecer un aviso, un error o al cerrarse la ventana. */
+const CARGA=new Set();
+function cargando(b,on){
+  if(!b)return;
+  if(on){
+    if(b.dataset.carga==="1")return;
+    const sc=b.closest(".ov")||document;
+    b.dataset.carga="1";b._erBase=[...sc.querySelectorAll(".er2,[role=alert]")].map(e=>e.textContent).join("|");
+    b.classList.add("cargando");b.setAttribute("aria-busy","true");CARGA.add(b);
+    clearTimeout(b._cargaT);b._cargaT=setTimeout(()=>cargando(b,false),15000);
+  }else if(b.dataset.carga==="1"){
+    clearTimeout(b._cargaT);delete b.dataset.carga;b.classList.remove("cargando");b.removeAttribute("aria-busy");CARGA.delete(b);
+  }
+}
+function finCarga(){
+  if(!CARGA.size)return;
+  const aviso=!!document.querySelector(".ts");
+  CARGA.forEach(b=>{
+    const sc=b.closest(".ov")||document;
+    const er=[...sc.querySelectorAll(".er2,[role=alert]")].map(e=>e.textContent).join("|");
+    if(!b.isConnected||aviso||er!==(b._erBase||""))cargando(b,false);
+  });
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(!b)return;
+  if(b.dataset.carga==="1"){e.preventDefault();e.stopImmediatePropagation();return}
+  if(/^Guardar\b/i.test((b.textContent||"").trim()))cargando(b,true);
+},true);
+function iconize(root){
+  root.querySelectorAll("button.btn:not([data-ic])").forEach(b=>{
+    b.dataset.ic="1";
+    const t=b.textContent.trim();
+    if(/^(Cancelar|Cerrar)$/i.test(t)){
+      b.className="icb";b.removeAttribute("title");b.innerHTML=ic("x",18);
+      b.dataset.tip="Cerrar";b.setAttribute("aria-label","Cerrar");return;
+    }
+    if(b.querySelector("svg")||b.classList.contains("mb"))return;
+    const m=BI.find(([r])=>r.test(t));
+    if(/^(Eliminar|Borrar|Quitar|Cancelar cita)/i.test(t))b.classList.add("d");
+    if(m)b.innerHTML=ic(m[1],16)+" "+b.innerHTML.replace(/^\s*\+\s*/,"")
+  });
+  root.querySelectorAll(".ov .md").forEach(md=>{
+    if(md.querySelector('button.icb[aria-label="Cerrar"]:not(.mdclose)')){md.classList.remove("has-close");return}
+    if(md.querySelector(":scope > .mdclose"))return;
+    const b=document.createElement("button");
+    b.type="button";b.className="icb mdclose";b.dataset.tip="Cerrar";b.setAttribute("aria-label","Cerrar");b.innerHTML=ic("x",18);
+    b.addEventListener("click",()=>{const ov=md.closest(".ov");if(ov)ov.remove()});
+    md.classList.add("has-close");md.appendChild(b);
+  });
+}
 function eyes(root){root.querySelectorAll('input[type="password"]:not([data-eye])').forEach(i=>{i.dataset.eye="1";const w=document.createElement("span");w.className="pw";i.parentNode.insertBefore(w,i);w.appendChild(i);
 const b=document.createElement("button");b.type="button";b.className="eye";b.setAttribute("aria-label","Mostrar contraseña");b.innerHTML=ic("eye",18);
 b.onclick=()=>{const s=i.type=="password";i.type=s?"text":"password";b.innerHTML=ic(s?"eyeoff":"eye",18);b.setAttribute("aria-label",s?"Ocultar contraseña":"Mostrar contraseña")};w.appendChild(b)})}
-if(typeof MutationObserver!="undefined")new MutationObserver(()=>{eyes(document.body);iconize(document.body)}).observe(document.body,{childList:true,subtree:true});
+if(typeof MutationObserver!="undefined")new MutationObserver(()=>{eyes(document.body);iconize(document.body);finCarga()}).observe(document.body,{childList:true,subtree:true});
 boot();
 </script>
 </body>

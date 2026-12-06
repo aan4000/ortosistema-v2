@@ -67,6 +67,9 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - Se redujo la animación de entrada de 1 s a 280 ms para evitar sensación de lentitud.
 - Los tooltips de `.icb` usan `display:none` fuera de `:hover`/`:focus-visible`, por lo que no generan scroll horizontal; al mostrarse usan `tipIn` y texto con salto de línea.
 - `.pcell` recorta los nombres largos de pacientes con elipsis para no empujar el ancho de la tabla.
+- `iconize()` convierte en icono X todo botón cuyo texto sea exactamente «Cancelar» o «Cerrar» (tooltip «Cerrar» y hover rojo). No toca «Cancelar cita», «Cerrar paciente» ni «Cerrar sesión».
+- Los modales que no traen ningún cierre reciben un `.mdclose` flotante en la esquina superior derecha; `.md.has-close` reserva el espacio para que no tape el título.
+- Todo botón cuyo texto empiece por «Guardar» muestra `.cargando` (giro, `aria-busy`, sin doble envío). El estado se retira al aparecer un aviso, al cambiar un error de validación, al cerrarse el modal o tras 15 s de respaldo.
 
 ---
 
@@ -85,6 +88,8 @@ Después de cualquier cambio visual:
 9. Cambiar el estado a «Estudios indicados»: el stepper avanza a Estudios, la pestaña sugerida se marca y el banner del paciente refleja la etapa.
 10. Revisar consola: cero errores.
 11. Probar con `prefers-reduced-motion`: sin skeleton y sin animaciones.
+12. Abrir modales con y sin cabecera de cierre: debe haber un solo icono X visible, sin botones de texto «Cancelar»/«Cerrar», y el X debe cerrar la ventana.
+13. Guardar con un campo obligatorio vacío: aparece el giro, se muestra el error y el giro desaparece sin bloquear el botón.
 
 ---
 
@@ -95,3 +100,4 @@ Después de cualquier cambio visual:
 | este commit | Sistema visual 2026: compactación, tokens finales, skeleton y limpieza de CSS duplicado. |
 | este commit | Navegación por pestañas del paciente sin redibujar la ficha; skeleton local y tabs con estilo propio. |
 | este commit | Acciones de edición icon-only en el Resumen y estados médicos con ruta clínica derivada del estado de atención. |
+| este commit | Cierre universal en icono X y estado de carga con giro en los botones Guardar. |
