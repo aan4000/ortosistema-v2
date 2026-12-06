@@ -70,7 +70,7 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - `iconize()` convierte en icono X todo botón cuyo texto sea exactamente «Cancelar» o «Cerrar» (tooltip «Cerrar» y hover rojo). No toca «Cancelar cita», «Cerrar paciente» ni «Cerrar sesión».
 - Los modales que no traen ningún cierre reciben un `.mdclose` flotante en la esquina superior derecha; `.md.has-close` reserva el espacio para que no tape el título.
 - Todo botón cuyo texto empiece por «Guardar» muestra `.cargando` (giro, `aria-busy`, sin doble envío). El estado se retira al aparecer un aviso, al cambiar un error de validación, al cerrarse el modal o tras 15 s de respaldo.
-- `iconize()` convierte en icono con tooltip las acciones exactas «Editar», «Eliminar/Borrar/Quitar», «Verificar», «Quitar/Cancelar verificación», «Ver», «Ver/Imprimir», «Imprimir», «Imprimir/Enviar» y «Cancelar cita». Por seguridad conservan su texto «Eliminar definitivamente», «Eliminar seleccionados», «Eliminar registro», «Cerrar paciente», «Cerrar sesión» y «Cancelar cita» dentro del pie de un modal. Los iconos de fila miden 30 px; los de modal, 34 px.
+- `iconize()` convierte en icono con tooltip las acciones exactas «Editar», «Eliminar/Borrar/Quitar», «Verificar», «Descargar», «Quitar/Cancelar verificación», «Ver», «Ver/Imprimir», «Imprimir», «Imprimir/Enviar» y «Cancelar cita». Por seguridad conservan su texto «Eliminar definitivamente», «Eliminar seleccionados», «Eliminar registro», «Cerrar paciente», «Cerrar sesión» y «Cancelar cita» dentro del pie de un modal. Los iconos de fila miden 30 px; los de modal, 34 px.
 - El catálogo de facturación usa `data-a="ep"`/`ep:<i>`; su acción quedó restaurada a `fProc` (antes la sobrescribía por error `fEditPac`).
 
 ---
@@ -92,7 +92,7 @@ Después de cualquier cambio visual:
 11. Probar con `prefers-reduced-motion`: sin skeleton y sin animaciones.
 12. Abrir modales con y sin cabecera de cierre: debe haber un solo icono X visible, sin botones de texto «Cancelar»/«Cerrar», y el X debe cerrar la ventana.
 13. Guardar con un campo obligatorio vacío: aparece el giro, se muestra el error y el giro desaparece sin bloquear el botón.
-14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
+14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Descargar, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
 
 ---
 
