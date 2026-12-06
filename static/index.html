@@ -152,8 +152,8 @@ tr:hover td{background:var(--pri2)}
 .icb:hover{background:var(--pri2);color:var(--pri);border-color:color-mix(in srgb,var(--pri) 40%,var(--bd));transform:translateY(-1px) scale(1.05)}
 .icb[aria-label="Cerrar"]:hover{background:var(--er);border-color:var(--er);color:#fff;box-shadow:0 4px 12px rgba(220,53,69,.28)}
 .icb[aria-label="Cerrar"]:active{background:#b02a37;border-color:#b02a37}
-.icb[aria-label="Imprimir"]:hover,.icb[aria-label="Ver"]:hover{background:var(--pri);border-color:var(--pri);color:var(--onp);box-shadow:0 4px 12px color-mix(in srgb,var(--pri) 32%,transparent)}
-.icb[aria-label="Imprimir"]:active,.icb[aria-label="Ver"]:active{background:var(--pri);border-color:var(--pri);color:var(--onp);filter:brightness(.92)}
+.icb[aria-label="Imprimir"]:hover,.icb[aria-label="Ver"]:hover,.icb[aria-label="Ver / Imprimir"]:hover,.icb[aria-label="Imprimir / Enviar"]:hover{background:var(--pri);border-color:var(--pri);color:var(--onp);box-shadow:0 4px 12px color-mix(in srgb,var(--pri) 32%,transparent)}
+.icb[aria-label="Imprimir"]:active,.icb[aria-label="Ver"]:active,.icb[aria-label="Ver / Imprimir"]:active,.icb[aria-label="Imprimir / Enviar"]:active{background:var(--pri);border-color:var(--pri);color:var(--onp);filter:brightness(.92)}
 .icb:active{transform:translateY(1px)}
 .icb:disabled{opacity:.45;cursor:not-allowed}
 .icb.p{background:var(--pri);border-color:var(--pri);color:var(--onp)}
@@ -376,6 +376,8 @@ th,td{padding:8px 8px;font-size:12.5px}
 th{font-size:10.5px;letter-spacing:.06em}
 td .btn,.acts .icb{min-height:28px;height:28px;padding:0 8px;font-size:11.5px}
 .icb{width:34px;height:34px}
+td .icb{width:30px;height:30px;min-height:30px;padding:0;border-radius:8px}
+td .icb svg{width:15px;height:15px}
 .tabs{margin-bottom:12px}
 .tabs button{min-height:38px;padding:0 12px;font-size:13px}
 .md{padding:18px;max-height:88%;border-radius:12px}
@@ -2832,7 +2834,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-r],[data-a
 const[a,v]=(t.dataset.a||"").split(":");
 if(t.dataset.r){if(t.dataset.ap)S.ap=+t.dataset.ap;ovx();return go(t.dataset.r)}
 if(["np","ci","cip","eci","ev","cx","pz","oz","nui","nud","ef","fs","fp"].includes(a))ovx();
-({adm:()=>{S.open=!S.open;draw()},nu:()=>fUs(),eu:()=>fUs(+v),ant:fAnt,rst,st:vStats,x:ovx,ef:()=>fFac(v?+v:undefined),ep:()=>fProc(v?+v:undefined),epac:()=>fEditPac(+v),imp:fImp,sa:()=>{listaProc().r.forEach(([x,i])=>S.sel.add(i));draw()},sc:()=>{S.sel.clear();draw()},as:asignar,ap:()=>{S.pa.p=+v;go("procedimientos")},pr:async()=>{const x=DB.PP[v];x.e="Realizado";try{await editarK("PP",x);draw()}catch(e){toast(e.message)}},pq:async()=>{const x=DB.PP[v];try{await borrarK("PP",x);DB.PP.splice(v,1);draw()}catch(e){toast(e.message)}},ui:()=>{S.upP=+v;go("estudios-subir")},sv:guardarImg,vw:()=>verImg(+v),ac:()=>{S.ap=+v;S.pa.p=+v;draw()},ca:()=>{S.ap=null;if(S.route.split("-")[0]=="p")go("pacientes");else draw()},nxstep:()=>{const ns=nextStep();go(ns.route)},pvstep:()=>{const ps=prevStep();go(ps.route)},er:()=>{const[k,i]=v.split("."),x=DB[k][+i];k=="A"?fPreauth(+i):k=="B"?fFac(+i):k=="C"?fCir(+i):k=="E"&&x&&x.d?(S.evi=+i,go("evaluacion-"+(x.tp=="Física"?"fis":"med"))):fReg(k,+i)},vf:async()=>{const[k,i]=v.split("."),x=DB[k][+i];try{await verificarK(k,x,!x.v);draw()}catch(e){toast(e.message)}},sd:subirDoc,dd:()=>bajarDoc(+v),vd:()=>verDoc(+v),dx:()=>{const x=DB.D[+v];conf("¿Eliminar el documento “"+x.t+"”?",async()=>{try{await borrarK("D",x);DB.D.splice(+v,1);draw()}catch(e){toast(e.message)}})},ud:()=>{S.ap=+v;go("documentos")},rp:()=>resetPw(+v),oa1:()=>{listaOrt().r.forEach(([x,i])=>S.os.add(i));draw()},oc:()=>{S.os.clear();S.ox={};draw()},oas:asignarOrt,ao:()=>{S.ap=+v;go("ortesis")},es:()=>fEst(+v),qe:async()=>{const p=pk(+v),n=NEXT[p.ea];if(n&&cambiar(p,"ea",n,"")){try{await editarK("P",p);draw()}catch(e){toast(e.message)}}},um,np:()=>go("nuevo"),fs:()=>fSesion(),fp:()=>fProm(v===""||v==null?null:+v),dprom:async()=>{const x=DB.M[+v];if(!x)return;conf("¿Eliminar este PROM?",async()=>{try{await borrarK("M",x);DB.M=DB.M.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},gp,ev:()=>{S.evi=null;go("evaluacion-"+(v=="fis"?"fis":"med"))},ge:()=>guardarEval(v=="fis"?"Física":"Médica"),nm:menuNuevo,ep:()=>fEditPac(+v),fa:()=>fPreauth(),dpa:async()=>{const x=DB.A[+v];if(!x)return;conf("¿Eliminar esta pre-autorización?",async()=>{try{await borrarK("A",x);DB.A=DB.A.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},vpa:()=>verPreauth(+v),pickfile:()=>$("#dfile")?.click(),indstud:()=>indicarEstudio(),iest:()=>indicarEstudioModal(+v||S.ap),rxtab:()=>{S.rxTab=v;draw()},cm:()=>fConstancia(v?+v:S.ap),lm:()=>fLicencia(v?+v:S.ap),rxn:()=>fRx(),rxp:()=>rxPrint(+v),rxe:()=>fRx(+v),recp:()=>recPrint(+v),delp:()=>fDelP(+v),delpsel:async()=>{if(!S.psel.size)return toast("Selecciona pacientes");conf("¿Eliminar "+S.psel.size+" paciente(s) seleccionado(s)?",async()=>{for(const id of [...S.psel]){const p=DB.P.find(x=>x.id==id);if(!p)continue;try{await borrarK("P",p);const idx=DB.P.findIndex(x=>x.id==id);if(idx>=0)DB.P.splice(idx,1)}catch(e){toast(e.message)}};S.psel.clear();draw();toast("Pacientes eliminados")})},fmt:()=>{localStorage.setItem("fmtHora",hora12()?"24":"12");draw()},facp:()=>facPrint(+v),ci:()=>fCita(v===undefined||v===""?undefined:+v),cip:()=>{S.ap=+v;S.pa.p=+v;fCita()},eci:()=>{const idx=DB.Q.findIndex(q=>q.id==+v);if(idx>=0)fCita(idx)},cc:()=>cancelarCita(+v),ad:()=>agDia(+v),agcal:()=>agCal(),cx:()=>fCir(undefined,v?+v:undefined),pz:()=>go("procedimientos"),oz:()=>go("ortesis"),nui:()=>go("estudios-subir"),nud:()=>go("documentos"),pal,mn:()=>$("#side").classList.toggle("open"),
+({adm:()=>{S.open=!S.open;draw()},nu:()=>fUs(),eu:()=>fUs(+v),ant:fAnt,rst,st:vStats,x:ovx,ef:()=>fFac(v?+v:undefined),ep:()=>fProc(v?+v:undefined),epac:()=>fEditPac(+v),imp:fImp,sa:()=>{listaProc().r.forEach(([x,i])=>S.sel.add(i));draw()},sc:()=>{S.sel.clear();draw()},as:asignar,ap:()=>{S.pa.p=+v;go("procedimientos")},pr:async()=>{const x=DB.PP[v];x.e="Realizado";try{await editarK("PP",x);draw()}catch(e){toast(e.message)}},pq:async()=>{const x=DB.PP[v];try{await borrarK("PP",x);DB.PP.splice(v,1);draw()}catch(e){toast(e.message)}},ui:()=>{S.upP=+v;go("estudios-subir")},sv:guardarImg,vw:()=>verImg(+v),ac:()=>{S.ap=+v;S.pa.p=+v;draw()},ca:()=>{S.ap=null;if(S.route.split("-")[0]=="p")go("pacientes");else draw()},nxstep:()=>{const ns=nextStep();go(ns.route)},pvstep:()=>{const ps=prevStep();go(ps.route)},er:()=>{const[k,i]=v.split("."),x=DB[k][+i];k=="A"?fPreauth(+i):k=="B"?fFac(+i):k=="C"?fCir(+i):k=="E"&&x&&x.d?(S.evi=+i,go("evaluacion-"+(x.tp=="Física"?"fis":"med"))):fReg(k,+i)},vf:async()=>{const[k,i]=v.split("."),x=DB[k][+i];try{await verificarK(k,x,!x.v);draw()}catch(e){toast(e.message)}},sd:subirDoc,dd:()=>bajarDoc(+v),vd:()=>verDoc(+v),dx:()=>{const x=DB.D[+v];conf("¿Eliminar el documento “"+x.t+"”?",async()=>{try{await borrarK("D",x);DB.D.splice(+v,1);draw()}catch(e){toast(e.message)}})},ud:()=>{S.ap=+v;go("documentos")},rp:()=>resetPw(+v),oa1:()=>{listaOrt().r.forEach(([x,i])=>S.os.add(i));draw()},oc:()=>{S.os.clear();S.ox={};draw()},oas:asignarOrt,ao:()=>{S.ap=+v;go("ortesis")},es:()=>fEst(+v),qe:async()=>{const p=pk(+v),n=NEXT[p.ea];if(n&&cambiar(p,"ea",n,"")){try{await editarK("P",p);draw()}catch(e){toast(e.message)}}},um,np:()=>go("nuevo"),fs:()=>fSesion(),fp:()=>fProm(v===""||v==null?null:+v),dprom:async()=>{const x=DB.M[+v];if(!x)return;conf("¿Eliminar este PROM?",async()=>{try{await borrarK("M",x);DB.M=DB.M.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},gp,ev:()=>{S.evi=null;go("evaluacion-"+(v=="fis"?"fis":"med"))},ge:()=>guardarEval(v=="fis"?"Física":"Médica"),nm:menuNuevo,fa:()=>fPreauth(),dpa:async()=>{const x=DB.A[+v];if(!x)return;conf("¿Eliminar esta pre-autorización?",async()=>{try{await borrarK("A",x);DB.A=DB.A.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},vpa:()=>verPreauth(+v),pickfile:()=>$("#dfile")?.click(),indstud:()=>indicarEstudio(),iest:()=>indicarEstudioModal(+v||S.ap),rxtab:()=>{S.rxTab=v;draw()},cm:()=>fConstancia(v?+v:S.ap),lm:()=>fLicencia(v?+v:S.ap),rxn:()=>fRx(),rxp:()=>rxPrint(+v),rxe:()=>fRx(+v),recp:()=>recPrint(+v),delp:()=>fDelP(+v),delpsel:async()=>{if(!S.psel.size)return toast("Selecciona pacientes");conf("¿Eliminar "+S.psel.size+" paciente(s) seleccionado(s)?",async()=>{for(const id of [...S.psel]){const p=DB.P.find(x=>x.id==id);if(!p)continue;try{await borrarK("P",p);const idx=DB.P.findIndex(x=>x.id==id);if(idx>=0)DB.P.splice(idx,1)}catch(e){toast(e.message)}};S.psel.clear();draw();toast("Pacientes eliminados")})},fmt:()=>{localStorage.setItem("fmtHora",hora12()?"24":"12");draw()},facp:()=>facPrint(+v),ci:()=>fCita(v===undefined||v===""?undefined:+v),cip:()=>{S.ap=+v;S.pa.p=+v;fCita()},eci:()=>{const idx=DB.Q.findIndex(q=>q.id==+v);if(idx>=0)fCita(idx)},cc:()=>cancelarCita(+v),ad:()=>agDia(+v),agcal:()=>agCal(),cx:()=>fCir(undefined,v?+v:undefined),pz:()=>go("procedimientos"),oz:()=>go("ortesis"),nui:()=>go("estudios-subir"),nud:()=>go("documentos"),pal,mn:()=>$("#side").classList.toggle("open"),
 rev:async()=>{const x=DB.I[v];x.r="Revisado";try{await editarK("I",x);draw()}catch(e){toast(e.message)}},cob:async()=>{const x=DB.B[v];x.e="Cobrado";try{await editarK("B",x);draw()}catch(e){toast(e.message)}},rf:async()=>{try{await cargar();draw();toast("Datos actualizados")}catch(e){toast(e.message)}} })[a]?.()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const[a,v]=(t.dataset.a||"").split(":");
 if(a=="rsec"){e.preventDefault();resetSeg(+v)}
@@ -2943,6 +2945,18 @@ document.addEventListener("click",e=>{
   if(b.dataset.carga==="1"){e.preventDefault();e.stopImmediatePropagation();return}
   if(/^Guardar\b/i.test((b.textContent||"").trim()))cargando(b,true);
 },true);
+/* Acciones que se muestran solo con icono y tooltip. Las confirmaciones
+   destructivas de un modal conservan su texto para evitar accidentes. */
+const ACC=[
+  [/^(Cancelar|Cerrar)$/i,"x"],
+  [/^Editar$/i,"edit"],
+  [/^(Eliminar|Borrar|Quitar)$/i,"trash"],
+  [/^Verificar$/i,"shieldcheck"],
+  [/^(Quitar|Cancelar) verificaci[oó]n$/i,"shieldx"],
+  [/^Ver(\s*\/\s*Imprimir)?$/i,"eye"],
+  [/^Imprimir(\s*\/\s*Enviar)?$/i,"printer"],
+  [/^Cancelar cita$/i,"trash"]
+];
 function iconize(root){
   root.querySelectorAll("button.btn:not([data-ic])").forEach(b=>{
     b.dataset.ic="1";
@@ -2950,6 +2964,17 @@ function iconize(root){
     if(/^(Cancelar|Cerrar)$/i.test(t)){
       b.className="icb";b.removeAttribute("title");b.innerHTML=ic("x",18);
       b.dataset.tip="Cerrar";b.setAttribute("aria-label","Cerrar");return;
+    }
+    const acc=ACC.find(([r])=>r.test(t));
+    if(acc){
+      const confirm=b.closest(".ov .md .tb");
+      if(!(confirm&&/^Cancelar cita$/i.test(t))){
+        const danger=/^(Eliminar|Borrar|Quitar|Cancelar cita)$/i.test(t);
+        b.className=danger?"icb d":b.classList.contains("p")?"icb p":"icb";
+        b.removeAttribute("title");b.innerHTML=ic(acc[1],18);
+        const tip=t.replace(/\s*\/\s*/g," / ");
+        b.dataset.tip=tip;b.setAttribute("aria-label",tip);return;
+      }
     }
     if(b.querySelector("svg")||b.classList.contains("mb"))return;
     const m=BI.find(([r])=>r.test(t));
