@@ -440,20 +440,11 @@ td .icb svg{width:15px;height:15px}
 .md{position:relative}
 .md.has-close{padding-right:58px}
 .md>.mdclose{position:absolute;top:10px;right:10px;z-index:5}
-/* Ruta clínica del paciente: estado médico actual y sección sugerida. */
+/* Acciones de edición del resumen del paciente. */
 .acts-edit{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:8px 0 12px}
 .acts-edit .icb{width:30px;height:30px;min-height:30px;padding:0;flex:none;border-radius:7px}
 .acts-edit .icb svg{width:15px;height:15px}
-.ruta{display:flex;align-items:center;gap:3px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin;white-space:nowrap}
-.ruta .rt{display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 7px;border:1px solid var(--bd);border-radius:999px;background:var(--sf);color:var(--sec);font-size:11px;font-weight:600}
-.ruta .rt svg{width:12px;height:12px}
-.ruta .rt.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--bd));background:color-mix(in srgb,var(--ok) 10%,var(--sf));color:var(--ok)}
-.ruta .rt.now{border-color:var(--pri);background:var(--pri);color:var(--onp);box-shadow:0 2px 8px color-mix(in srgb,var(--pri) 24%,transparent)}
-.ruta .rtsep{flex:none;color:var(--bd);font-size:11px}
-.ruta-txt{margin:2px 0 8px;font-size:12px}
-.ruta-txt .btn{min-height:24px;padding:0 7px;font-size:11px;margin-left:6px}
 .xp-zone .tabs button.sug{box-shadow:inset 0 -2px 0 var(--acc)}
-@media(prefers-reduced-motion:reduce){.ruta .rt.now{box-shadow:none}}
 /* Barra de avance del proceso clínico: reemplaza el chip de estado en el perfil. */
 .proc{display:flex;flex-direction:column;gap:5px;min-width:200px;max-width:440px;flex:1 1 300px}
 .proc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
@@ -1364,7 +1355,7 @@ const _navBtns=`<div class="tb xp-nav" style="margin-top:16px;justify-content:sp
   ${_nextTab?`<button class="btn p" data-r="${_tabRuta(_nextTab)}"${_tabApAttr(_nextTab)}>Siguiente ${ic("chevr",14)}</button>`:''}
 </div>`;
 return `<div class="card ph"><div class="ph-head"><div class="ph-id">${avSexo(p.sx,"lg")}<div class="ph-info"><div class="ph-name-row"><h2>${esc(p.n)}</h2>${p.cd?`<span class="code">${esc(p.cd)}</span>`:""}${p.xp?`<span class="code">${esc(p.xp)}</span>`:""}</div><div class="ph-meta">${p.e} años · Cédula ${esc(p.c||"—")} · ${p.oc?p.oc+" · ":""}${esc(p.s||"Sin seguro")}${p.ec?" \u00b7 "+esc(p.ec):""}${p.xp?" \u00b7 Expediente "+esc(p.xp):""}</div><div class="ph-chips">${barraProceso(p)}${chip(EU,effAu(p))}${p.al?`<span class="b er">${ic("alert",13)} Alergia</span>`:""}</div></div></div><div class="ph-actions"><button class="btn p" data-a="ev:med" data-ic="1">${ic(DB.E.some(e=>e.p==p.id&&e.tp=="Médica")?"usercheck":"stethoscope",14)} Evaluación médica</button><button class="btn" data-a="recp:${id}">${ic("printer",14)} Imprimir/Enviar</button><button class="btn d" data-a="delp:${id}">${ic("trash",14)} Eliminar</button></div></div>${p.al?`<div class="al2">${ic("alert",16)} Alergia: ${esc(p.al)}</div>`:""}</div>
-<div class="xp-zone" id="xpZone">${rutaHtml(p,id)}<div class="tabs">${T.map(([k,l,n])=>`<button class="${k==tab?"on":""}${k==RT.tab?" sug":""}" data-r="${_tabRuta(k)}"${_tabApAttr(k)}>${l}${n?` (${n})`:""}</button>`).join("")}</div><p class="mu td">${TD[tab]||TD.resumen} <span class="mu">· ${esc(RT.txt)}</span></p><div class="tab-content">${(B2[tab]||B2.resumen)()}</div>${_navBtns}</div>`}
+<div class="xp-zone" id="xpZone"><div class="tabs">${T.map(([k,l,n])=>`<button class="${k==tab?"on":""}${k==RT.tab?" sug":""}" data-r="${_tabRuta(k)}"${_tabApAttr(k)}>${l}${n?` (${n})`:""}</button>`).join("")}</div><p class="mu td">${TD[tab]||TD.resumen} <span class="mu">· ${esc(RT.txt)}</span></p><div class="tab-content">${(B2[tab]||B2.resumen)()}</div>${_navBtns}</div>`}
 /* Actualiza SOLO las pestañas y el contenido del expediente; la cabecera del paciente queda intacta. */
 function actualizarExpTab(ruta){
   const partes=String(ruta||"").split("-");if(partes[0]!=="p")return false;
@@ -2350,7 +2341,6 @@ const FLUJO={
   "Dado de alta":{n:8,tab:"documentos",txt:"Alta médica; documentos del paciente disponibles."},
   "Cancelado":{n:0,tab:"citas",txt:"Cita cancelada; debe reagendarse."},
   "No asistió":{n:0,tab:"citas",txt:"El paciente no asistió; debe reagendarse."}};
-const TAB_NOM={resumen:"Resumen",evaluacion:"Evaluación",estudios:"Estudios e imágenes",recetas:"Recetas",citas:"Citas",procedimientos:"Procedimientos",ortasis:"Órtesis",clinica:"Clínica",rehab:"Rehabilitación",gestion:"Gestión",documentos:"Documentos"};
 const ruta=p=>{const f=FLUJO[p&&p.ea]||{n:0,tab:"citas",txt:"Sin proceso registrado."};return{...f,etapa:ETAPAS[f.n][0],icono:ETAPAS[f.n][1]}};
 /* Barra de avance del proceso clínico. La etapa actual se muestra con su nombre
    y el paso numérico; los segmentos anteriores quedan marcados como completados. */
@@ -2387,13 +2377,6 @@ const TA={
 const TU={"No requiere":["Por solicitar"],"Por solicitar":["Solicitada","No requiere"],"Solicitada":["Autorizada","Parcialmente autorizada","Negada"],"Autorizada":["Utilizada","Vencida"],"Parcialmente autorizada":["Utilizada","Vencida","Solicitada"],"Negada":["Solicitada","Por solicitar"],"Vencida":["Solicitada"],"Utilizada":["Por solicitar"]};
 const NTA=["Cancelado","No asistió","Referido"],NTU=["Negada","Parcialmente autorizada"],NEXT={"Agendado":"Confirmado","Confirmado":"En sala de espera","En sala de espera":"En consulta","En consulta":"Atendido"},NL={"Confirmado":"Confirmar cita","En sala de espera":"Marcar llegada","En consulta":"Pasar a consulta","Atendido":"Marcar atendido"};
 const chip=(m,s)=>{const x=m[s]||{i:"dotc",c:"in"};return`<span class="b ${x.c}">${ic(x.i,13)}${esc(s||"—")}</span>`};
-/* Ruta visual: muestra en qué etapa del proceso está el paciente y qué sección conviene abrir. */
-function rutaHtml(p,id){
-  const r=ruta(p);
-  const pasos=ETAPAS.map(([l,i],k)=>`<span class="rt ${k<r.n?"done":k==r.n?"now":""}" ${k==r.n?'aria-current="step"':""}>${ic(i,12)} ${esc(l)}</span>`).join('<span class="rtsep">›</span>');
-  return`<div class="ruta" role="list" aria-label="Ruta clínica del paciente">${pasos}</div>`
-    +`<p class="mu ruta-txt">${esc(r.txt)} <button class="btn" data-r="p-${id}-${r.tab}">${ic("folder",13)} Ir a ${esc(TAB_NOM[r.tab]||r.tab)}</button></p>`;
-}
 const venc=p=>{const v=p.au&&p.au.ven;return !!v&&new Date(v+"T23:59:59")<new Date()};
 const effAu=p=>(["Autorizada","Parcialmente autorizada"].includes(p.eu)&&venc(p))?"Vencida":p.eu;
 const ult=(p,t)=>{const x=(p.hs||[]).filter(h=>h.t==t).slice(-1)[0];return x?"Último cambio: "+x.f+" "+x.h+" por "+x.u:"Sin cambios registrados"};
