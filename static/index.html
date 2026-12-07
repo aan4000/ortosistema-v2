@@ -454,6 +454,23 @@ td .icb svg{width:15px;height:15px}
 .ruta-txt .btn{min-height:24px;padding:0 7px;font-size:11px;margin-left:6px}
 .xp-zone .tabs button.sug{box-shadow:inset 0 -2px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){.ruta .rt.now{box-shadow:none}}
+/* Barra de avance del proceso clínico: reemplaza el chip de estado en el perfil. */
+.proc{display:flex;flex-direction:column;gap:5px;min-width:200px;max-width:440px;flex:1 1 300px}
+.proc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.proc-name{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;font-size:12.5px;font-weight:700;color:var(--tx);white-space:nowrap;text-overflow:ellipsis}
+.proc-name svg{flex:none;width:14px;height:14px;color:var(--pri)}
+.proc-step{flex:none;font-size:10.5px;font-weight:600;color:var(--sec);font-variant-numeric:tabular-nums;white-space:nowrap}
+.proc-track{display:flex;gap:3px;height:9px}
+.proc-track i{flex:1 1 0;min-width:0;height:100%;border-radius:999px;background:color-mix(in srgb,var(--bd) 72%,var(--sf));transition:background .25s ease,transform .25s ease}
+.proc-track i.done{background:color-mix(in srgb,var(--pri) 62%,var(--acc))}
+.proc-track i.now{background:linear-gradient(90deg,var(--pri),var(--acc));box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 24%,transparent);transform:scaleY(1.25)}
+.ph-info{flex:1;min-width:0}
+.ph-chips .proc{flex:1 1 280px;min-width:0;max-width:460px}
+.est-proc{display:flex;flex-direction:column;gap:8px;padding:12px 12px 10px;margin:0 0 12px;border:1px solid var(--bd);border-radius:10px;background:color-mix(in srgb,var(--pri2) 42%,var(--sf))}
+.est-proc .proc{max-width:none;flex:1 1 auto}
+.est-proc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.est-proc-meta .mu{font-size:11.5px}
+@media(prefers-reduced-motion:reduce){.proc-track i{transition:none}.proc-track i.now{transform:none}}
 /* Skeleton de transición entre secciones */
 .skel-layer{position:fixed;z-index:9000;left:var(--side-w);top:var(--top-h);right:0;bottom:0;padding:18px 20px;background:var(--bg);overflow:hidden;transition:opacity .2s ease,visibility .2s ease;pointer-events:none}
 .skel-layer.out{opacity:0;visibility:hidden}
@@ -1346,7 +1363,7 @@ const _navBtns=`<div class="tb xp-nav" style="margin-top:16px;justify-content:sp
   ${_prevTab?`<button class="btn" data-r="${_tabRuta(_prevTab)}"${_tabApAttr(_prevTab)}>${ic("chevl",14)} Anterior</button>`:'<span></span>'}
   ${_nextTab?`<button class="btn p" data-r="${_tabRuta(_nextTab)}"${_tabApAttr(_nextTab)}>Siguiente ${ic("chevr",14)}</button>`:''}
 </div>`;
-return `<div class="card ph"><div class="ph-head"><div class="ph-id">${avSexo(p.sx,"lg")}<div class="ph-info"><div class="ph-name-row"><h2>${esc(p.n)}</h2>${p.cd?`<span class="code">${esc(p.cd)}</span>`:""}${p.xp?`<span class="code">${esc(p.xp)}</span>`:""}</div><div class="ph-meta">${p.e} años · Cédula ${esc(p.c||"—")} · ${p.oc?p.oc+" · ":""}${esc(p.s||"Sin seguro")}${p.ec?" \u00b7 "+esc(p.ec):""}${p.xp?" \u00b7 Expediente "+esc(p.xp):""}</div><div class="ph-chips">${chip(EA,p.ea)}${chip(EU,effAu(p))}${p.al?`<span class="b er">${ic("alert",13)} Alergia</span>`:""}</div></div></div><div class="ph-actions"><button class="btn p" data-a="ev:med" data-ic="1">${ic(DB.E.some(e=>e.p==p.id&&e.tp=="Médica")?"usercheck":"stethoscope",14)} Evaluación médica</button><button class="btn" data-a="recp:${id}">${ic("printer",14)} Imprimir/Enviar</button><button class="btn d" data-a="delp:${id}">${ic("trash",14)} Eliminar</button></div></div>${p.al?`<div class="al2">${ic("alert",16)} Alergia: ${esc(p.al)}</div>`:""}</div>
+return `<div class="card ph"><div class="ph-head"><div class="ph-id">${avSexo(p.sx,"lg")}<div class="ph-info"><div class="ph-name-row"><h2>${esc(p.n)}</h2>${p.cd?`<span class="code">${esc(p.cd)}</span>`:""}${p.xp?`<span class="code">${esc(p.xp)}</span>`:""}</div><div class="ph-meta">${p.e} años · Cédula ${esc(p.c||"—")} · ${p.oc?p.oc+" · ":""}${esc(p.s||"Sin seguro")}${p.ec?" \u00b7 "+esc(p.ec):""}${p.xp?" \u00b7 Expediente "+esc(p.xp):""}</div><div class="ph-chips">${barraProceso(p)}${chip(EU,effAu(p))}${p.al?`<span class="b er">${ic("alert",13)} Alergia</span>`:""}</div></div></div><div class="ph-actions"><button class="btn p" data-a="ev:med" data-ic="1">${ic(DB.E.some(e=>e.p==p.id&&e.tp=="Médica")?"usercheck":"stethoscope",14)} Evaluación médica</button><button class="btn" data-a="recp:${id}">${ic("printer",14)} Imprimir/Enviar</button><button class="btn d" data-a="delp:${id}">${ic("trash",14)} Eliminar</button></div></div>${p.al?`<div class="al2">${ic("alert",16)} Alergia: ${esc(p.al)}</div>`:""}</div>
 <div class="xp-zone" id="xpZone">${rutaHtml(p,id)}<div class="tabs">${T.map(([k,l,n])=>`<button class="${k==tab?"on":""}${k==RT.tab?" sug":""}" data-r="${_tabRuta(k)}"${_tabApAttr(k)}>${l}${n?` (${n})`:""}</button>`).join("")}</div><p class="mu td">${TD[tab]||TD.resumen} <span class="mu">· ${esc(RT.txt)}</span></p><div class="tab-content">${(B2[tab]||B2.resumen)()}</div>${_navBtns}</div>`}
 /* Actualiza SOLO las pestañas y el contenido del expediente; la cabecera del paciente queda intacta. */
 function actualizarExpTab(ruta){
@@ -2335,6 +2352,16 @@ const FLUJO={
   "No asistió":{n:0,tab:"citas",txt:"El paciente no asistió; debe reagendarse."}};
 const TAB_NOM={resumen:"Resumen",evaluacion:"Evaluación",estudios:"Estudios e imágenes",recetas:"Recetas",citas:"Citas",procedimientos:"Procedimientos",ortasis:"Órtesis",clinica:"Clínica",rehab:"Rehabilitación",gestion:"Gestión",documentos:"Documentos"};
 const ruta=p=>{const f=FLUJO[p&&p.ea]||{n:0,tab:"citas",txt:"Sin proceso registrado."};return{...f,etapa:ETAPAS[f.n][0],icono:ETAPAS[f.n][1]}};
+/* Barra de avance del proceso clínico. La etapa actual se muestra con su nombre
+   y el paso numérico; los segmentos anteriores quedan marcados como completados. */
+function barraProceso(p){
+  const r=ruta(p),tot=ETAPAS.length,pos=Math.min(r.n+1,tot);
+  const segs=ETAPAS.map(([l],k)=>`<i class="${k<r.n?"done":k==r.n?"now":""}" title="${esc(l)}"${k==r.n?' aria-current="step"':""}></i>`).join("");
+  return `<div class="proc" role="group" aria-label="Proceso clínico: ${esc(r.etapa)}, paso ${pos} de ${tot}">`
+    +`<div class="proc-head"><span class="proc-name">${ic(r.icono,14)} ${esc(r.etapa)}</span><span class="proc-step">Paso ${pos} de ${tot}</span></div>`
+    +`<div class="proc-track" role="progressbar" aria-valuemin="1" aria-valuemax="${tot}" aria-valuenow="${pos}" aria-valuetext="${esc(r.etapa)}">${segs}</div>`
+    +`</div>`;
+}
 const EU={"No requiere":{i:"ok",c:"in"},"Por solicitar":{i:"shieldq",c:"wa"},"Solicitada":{i:"send",c:"in"},"Autorizada":{i:"shieldcheck",c:"ok"},"Parcialmente autorizada":{i:"shieldcheck",c:"wa"},"Negada":{i:"shieldx",c:"er"},"Vencida":{i:"clock",c:"er"},"Utilizada":{i:"usercheck",c:"in"}};
 const TA={
   "Por agendar":["Agendado","Cancelado"],
@@ -2374,7 +2401,8 @@ function cambiar(p,dim,nuevo,nota){const cur=dim=="ea"?p.ea:effAu(p);if(nuevo==c
 if(!((dim=="ea"?TA:TU)[cur]||[]).includes(nuevo)){toast("Cambio no permitido: "+cur+" → "+nuevo);return false}
 p.hs=p.hs||[];p.hs.push({t:dim=="ea"?"Atención":"Autorización",de:cur,a:nuevo,f:hoy,h:ahora(),u:S.user.nombre,n:nota||""});if(dim=="ea")p.ea=nuevo;else p.eu=nuevo;return true}
 function estCard(p){const cu=effAu(p),au=p.au||{},A=DB.A.filter(x=>x.p==p.id),R=ruta(p),det=["Autorizada","Parcialmente autorizada","Vencida"].includes(cu)?(au.n?`N.º ${esc(au.n)}${au.ven?" · vigente hasta "+dmy(au.ven):""}${au.cob?" · cobertura "+au.cob+"%":""}`:"Sin número registrado")+(cu=="Vencida"?". Solicita una nueva autorización.":""):"—";
-return tbl(["Dimensión","Estado actual","Detalle"],[["Atención",chip(EA,p.ea),esc(ult(p,"Atención"))],["Proceso clínico",`<span class="b in">${ic(R.icono,13)} ${esc(R.etapa)}</span>`,esc(R.txt)],["Autorización",chip(EU,cu),det+(det=="—"?"":"<br>")+'<span class="mu">'+esc(ult(p,"Autorización"))+"</span>"],["Preautorizaciones por procedimiento",`${A.filter(x=>x.e=="Aprobada").length} aprobada(s)`,`${A.filter(x=>x.e!="Aprobada"&&x.e!="Rechazada").length} en trámite o pendiente(s)`]])+`<p><button class="btn p" data-a="es:${p.id}">${ic("edit",14)} Cambiar estado</button></p>`}
+return `<div class="est-proc">${barraProceso(p)}<div class="est-proc-meta">${chip(EA,p.ea)}<span class="mu">${esc(R.txt)}</span><span class="mu">${esc(ult(p,"Atención"))}</span></div></div>`
++tbl(["Dimensión","Estado actual","Detalle"],[["Autorización",chip(EU,cu),det+(det=="—"?"":"<br>")+'<span class="mu">'+esc(ult(p,"Autorización"))+"</span>"],["Preautorizaciones por procedimiento",`${A.filter(x=>x.e=="Aprobada").length} aprobada(s)`,`${A.filter(x=>x.e!="Aprobada"&&x.e!="Rechazada").length} en trámite o pendiente(s)`]])+`<p><button class="btn p" data-a="es:${p.id}">${ic("edit",14)} Cambiar estado</button></p>`}
 function fEst(id){const p=pk(id);if(!p.n)return;const cu=effAu(p),oa=[p.ea,...(TA[p.ea]||[])],ou=[cu,...(TU[cu]||[])],au=p.au||{n:"",ven:"",cob:0},DET=["Autorizada","Parcialmente autorizada"];
 const o=modal(`<h3>Estado de ${esc(p.n)}</h3><p class="mu">Solo se ofrecen los cambios válidos desde el estado actual. Cada cambio queda registrado con fecha, hora y usuario. Los estados médicos actualizan la ruta clínica, las pestañas del expediente y la barra del paciente activo.</p><div class="fg"><div><label class="mu" for="es_a">Estado de atención</label><select id="es_a">${oa.map(s=>`<option${s==p.ea?" selected":""}>${s}</option>`).join("")}</select></div><div><label class="mu" for="es_u">Estado de autorización</label><select id="es_u">${ou.map(s=>`<option${s==cu?" selected":""}>${s}</option>`).join("")}</select></div></div><div id="es_x" class="fg" style="display:none"><div><label class="mu" for="es_n">Número de autorización *</label><input id="es_n" value="${esc(au.n||"")}"></div><div><label class="mu" for="es_v">Vigente hasta *</label><input id="es_v" type="date" value="${esc(au.ven||"")}"></div><div><label class="mu" for="es_c">Cobertura (%)</label><input id="es_c" type="number" min="0" max="100" value="${au.cob||""}"></div></div><label class="mu" for="es_t" id="es_tl">Nota (opcional)</label><textarea id="es_t" rows="2"></textarea><div class="er2" id="es_e" role="alert"></div><button class="btn" id="es_cancel" data-a="es_cancel">Cancelar</button><button class="btn p" id="es_g">Guardar estado</button>`);
 const q=s=>o.querySelector(s),er=m=>{q("#es_e").textContent=m};

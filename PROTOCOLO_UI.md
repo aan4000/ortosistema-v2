@@ -55,7 +55,8 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - `EA` amplía la atención con estados médicos: `Evaluación completada`, `Estudios indicados`, `Estudios revisados`, `Diagnóstico definido`, `Tratamiento indicado`, `En tratamiento`, `Cirugía programada`, `Postoperatorio`, `Órtesis indicada`, `En rehabilitación` y `En control`. Se guardan en `estado_atencion`; no requieren migración.
 - `TA` define transiciones válidas desde cada estado. `NEXT`/`NL` se mantienen para los botones rápidos de la agenda.
 - `ETAPAS` y `FLUJO` derivan la etapa del proceso, la sección sugerida y el texto de ayuda desde `p.ea`. **No se guarda un campo nuevo**: los registros antiguas siguen funcionando.
-- `rutaHtml(p,id)` dibuja el stepper en `#xpZone`; la pestaña sugerida lleva la clase `sug` y el resumen muestra la fila «Proceso clínico».
+- `rutaHtml(p,id)` dibuja el stepper en `#xpZone`; la pestaña sugerida lleva la clase `sug`.
+- `barraProceso(p)` dibuja la barra de avance del perfil: nueve segmentos, etapa actual resaltada, nombre de la etapa y «Paso N de 9». Sustituye el chip de estado en `.ph-chips` y encabeza la tarjeta «Estado del paciente» dentro de `.est-proc`; debajo se conserva el chip de atención, el texto de la ruta y el último cambio.
 - `banner()` y `listaP()` muestran la etapa actual. Tras guardar `fEst()` se llama a `draw()` completo para que cabecera y barra se actualicen; la navegación por pestañas sigue siendo parcial.
 
 ---
@@ -88,13 +89,14 @@ Después de cualquier cambio visual:
 6. En Pacientes, confirmar que los tres iconos de acción siguen en una sola línea (`flex-wrap:nowrap`).
 7. Navegar entre módulos con paciente activo: `.ab` debe ser el mismo nodo (`isSameNode === true`).
 8. En el Resumen, confirmar que los dos iconos de edición están en una sola línea y que abren `fEditPac` y `fAnt`.
-9. Cambiar el estado a «Estudios indicados»: el stepper avanza a Estudios, la pestaña sugerida se marca y el banner del paciente refleja la etapa.
+9. Cambiar el estado a «Estudios indicados»: el stepper avanza a Estudios, la pestaña sugerida se marca, la barra del perfil muestra «Estudios · Paso 3 de 9» y el banner del paciente refleja la etapa.
 10. Revisar consola: cero errores.
 11. Probar con `prefers-reduced-motion`: sin skeleton y sin animaciones.
 12. Abrir modales con y sin cabecera de cierre: debe haber un solo icono X visible, sin botones de texto «Cancelar»/«Cerrar», y el X debe cerrar la ventana.
 13. Guardar con un campo obligatorio vacío: aparece el giro, se muestra el error y el giro desaparece sin bloquear el botón.
 14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Descargar, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
 15. En «Nuevo paciente», comprobar que el campo Edad no se superpone con la fecha de nacimiento y que cada etiqueta queda sobre su campo; repetir en «Editar datos del paciente».
+16. En la cabecera del paciente y en la tarjeta «Estado del paciente», comprobar que la barra muestra el nombre de la etapa, el paso correcto y nueve segmentos, sin desbordes ni scroll horizontal en escritorio y en móvil.
 
 ---
 
@@ -107,3 +109,4 @@ Después de cualquier cambio visual:
 | este commit | Acciones de edición icon-only en el Resumen y estados médicos con ruta clínica derivada del estado de atención. |
 | este commit | Cierre universal en icono X y estado de carga con giro en los botones Guardar. |
 | este commit | Acciones de fila solo con icono y tooltip; restauración del mapeo `ep` del catálogo. |
+| este commit | El estado del perfil pasa a barra de avance con etapa actual y paso del proceso clínico. |
