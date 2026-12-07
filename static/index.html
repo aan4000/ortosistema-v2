@@ -400,7 +400,7 @@ td .icb svg{width:15px;height:15px}
 .row,.tb,.ph-head,.ph-actions{align-items:center}
 /* Perfil del paciente: las pestañas cambian sin redibujar la cabecera. */
 .xp-zone{position:relative;min-height:220px}
-.xp-zone .tabs{gap:5px;margin:12px 0 10px;padding:5px;border:1px solid var(--bd);border-radius:999px;background:color-mix(in srgb,var(--sf) 72%,var(--bg));box-shadow:var(--sh);scrollbar-width:thin}
+.xp-zone .tabs{gap:5px;margin:12px 0 10px;padding:5px;border:1px solid var(--bd);border-radius:14px;background:color-mix(in srgb,var(--sf) 72%,var(--bg));box-shadow:var(--sh);scrollbar-width:thin}
 .xp-zone .tabs button{min-height:34px;padding:0 15px;border:1px solid transparent;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--sec);white-space:nowrap;transition:background .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease}
 .xp-zone .tabs button:hover{background:color-mix(in srgb,var(--pri2) 72%,var(--bg));color:var(--pri)}
 .xp-zone .tabs button.on{background:color-mix(in srgb,var(--pri) 90%,var(--tx));border-color:color-mix(in srgb,var(--pri) 70%,var(--tx));color:var(--onp);box-shadow:0 2px 10px color-mix(in srgb,var(--pri) 22%,transparent)}
@@ -2357,7 +2357,7 @@ function barraProceso(p){
   const r=ruta(p),tot=ETAPAS.length,pos=Math.min(r.n+1,tot);
   const segs=ETAPAS.map(([l],k)=>`<i class="${k<r.n?"done":k==r.n?"now":""}" title="${esc(l)}"${k==r.n?' aria-current="step"':""}></i>`).join("");
   return `<div class="proc" role="group" aria-label="Proceso clínico: ${esc(r.etapa)}, paso ${pos} de ${tot}">`
-    +`<div class="proc-head"><span class="proc-name">${ic(r.icono,14)} ${esc(r.etapa)}</span><span class="proc-step">Paso ${pos} de ${tot}</span></div>`
+    +`<div class="proc-head"><span class="proc-name">${ic(r.icono,14)} ${esc(r.etapa)}</span><span class="proc-step">Proceso ${pos} de ${tot}</span></div>`
     +`<div class="proc-track" role="progressbar" aria-valuemin="1" aria-valuemax="${tot}" aria-valuenow="${pos}" aria-valuetext="${esc(r.etapa)}">${segs}</div>`
     +`</div>`;
 }
