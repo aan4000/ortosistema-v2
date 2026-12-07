@@ -72,6 +72,7 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - Todo botón cuyo texto empiece por «Guardar» muestra `.cargando` (giro, `aria-busy`, sin doble envío). El estado se retira al aparecer un aviso, al cambiar un error de validación, al cerrarse el modal o tras 15 s de respaldo.
 - `iconize()` convierte en icono con tooltip las acciones exactas «Editar», «Eliminar/Borrar/Quitar», «Verificar», «Descargar», «Quitar/Cancelar verificación», «Ver», «Ver/Imprimir», «Imprimir», «Imprimir/Enviar» y «Cancelar cita». Por seguridad conservan su texto «Eliminar definitivamente», «Eliminar seleccionados», «Eliminar registro», «Cerrar paciente», «Cerrar sesión» y «Cancelar cita» dentro del pie de un modal. Los iconos de fila miden 30 px; los de modal, 34 px.
 - El catálogo de facturación usa `data-a="ep"`/`ep:<i>`; su acción quedó restaurada a `fProc` (antes la sobrescribía por error `fEditPac`).
+- Los formularios de datos del paciente («Nuevo paciente» y «Editar datos del paciente») usan `.fg.fgstack`: etiqueta y campo en `display:block`, etiqueta con separación de `3.5px` y fecha de nacimiento en tres columnas flexibles para que ningún campo invada al vecino.
 
 ---
 
@@ -93,6 +94,7 @@ Después de cualquier cambio visual:
 12. Abrir modales con y sin cabecera de cierre: debe haber un solo icono X visible, sin botones de texto «Cancelar»/«Cerrar», y el X debe cerrar la ventana.
 13. Guardar con un campo obligatorio vacío: aparece el giro, se muestra el error y el giro desaparece sin bloquear el botón.
 14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Descargar, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
+15. En «Nuevo paciente», comprobar que el campo Edad no se superpone con la fecha de nacimiento y que cada etiqueta queda sobre su campo; repetir en «Editar datos del paciente».
 
 ---
 

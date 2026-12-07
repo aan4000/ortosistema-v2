@@ -367,6 +367,7 @@ body{font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased;text-r
 .grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 .g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .fg{gap:10px;margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.fg.fgstack{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px;align-items:start}.fg.fgstack>div{display:block;margin-bottom:0;min-width:0}.fg.fgstack>div>label{display:block;margin:0 0 3.5px;margin-right:0;font-size:12px;line-height:1.3;white-space:normal}.fg.fgstack input,.fg.fgstack select,.fg.fgstack textarea{display:block;width:100%;margin-left:0;min-width:0}.fg.fgstack .fdate{display:grid;grid-template-columns:minmax(56px,.9fr) minmax(76px,1.2fr) minmax(62px,1fr);gap:6px}.fg.fgstack .fdate select{width:100%}.fg.fgstack #nc_status{display:block;margin-top:3px}
 input,select,textarea{min-height:36px;padding:7px 10px;font-size:13px;border-radius:8px}
 .btn{min-height:36px;padding:0 13px;font-size:13px;border-radius:8px}
 .btn.p{box-shadow:0 2px 8px color-mix(in srgb,var(--pri) 22%,transparent)}
@@ -1800,7 +1801,7 @@ async function enviarRecordatorio(id, manual=false){
 }
 function vNuevo(){const f=(id,l,i)=>`<div><label class="mu" for="${id}">${l}</label>${i}</div>`,fw=(id,l,i)=>`<div style="grid-column:1/-1"><label class="mu" for="${id}">${l}</label>${i}</div>`,tx=(id,l)=>f(id,l,`<textarea id="${id}" rows="2"></textarea>`);
 return`<div class="sh"><h2>Nuevo paciente</h2><p class="mu">${DS.nuevo}</p></div>
-${card("Datos personales",`<div class="avrow" id="nvrow" style="display:none"><span class="avp neu" id="nvav">${SILUETA_M}</span><div><b id="nvaT"></b></div></div><div class="fg">${f("nn","Nombre completo *",'<input id="nn" autocomplete="off">')}${f("nf","Fecha de nacimiento *",fNac("nf",""))}${f("ne","Edad",'<input id="ne" inputmode="numeric" placeholder="Se calcula o escribe">')}${f("nx","Sexo *",'<select id="nx"><option value="">Selecciona…</option>'+opt(["Femenino","Masculino"])+"</select>")}${f("ec","Estado civil",'<select id="ec"><option value="">Seleccione</option>'+opt(["Soltero/a","Casado/a","Divorciado/a","Unión libre","Viudo/a","Separado/a"])+"</select>")}${f("oc","Ocupación", occSelect("oc",""))}${f("nc","Cédula",'<input id="nc" inputmode="numeric" placeholder="000-0000000-0"> <span id="nc_status" class="mu" style="font-size:12px"></span>')}${fw("nt","Teléfono",`<div class="tb" style="gap:8px;align-items:center;flex-wrap:nowrap"><input id="nt" type="tel" style="width:180px;max-width:180px" placeholder="809-000-0000">${telTipoGroup("nt_tipo","Celular")}</div>`)}${f("nm","Correo electrónico",'<input id="nm" type="email">')}</div>`)}
+${card("Datos personales",`<div class="avrow" id="nvrow" style="display:none"><span class="avp neu" id="nvav">${SILUETA_M}</span><div><b id="nvaT"></b></div></div><div class="fg fgstack">${f("nn","Nombre completo *",'<input id="nn" autocomplete="off">')}${f("nf","Fecha de nacimiento *",fNac("nf",""))}${f("ne","Edad",'<input id="ne" inputmode="numeric" placeholder="Se calcula o escribe">')}${f("nx","Sexo *",'<select id="nx"><option value="">Selecciona…</option>'+opt(["Femenino","Masculino"])+"</select>")}${f("ec","Estado civil",'<select id="ec"><option value="">Seleccione</option>'+opt(["Soltero/a","Casado/a","Divorciado/a","Unión libre","Viudo/a","Separado/a"])+"</select>")}${f("oc","Ocupación", occSelect("oc",""))}${f("nc","Cédula",'<input id="nc" inputmode="numeric" placeholder="000-0000000-0"> <span id="nc_status" class="mu" style="font-size:12px"></span>')}${fw("nt","Teléfono",`<div class="tb" style="gap:8px;align-items:center;flex-wrap:nowrap"><input id="nt" type="tel" style="width:180px;max-width:180px" placeholder="809-000-0000">${telTipoGroup("nt_tipo","Celular")}</div>`)}${f("nm","Correo electrónico",'<input id="nm" type="email">')}</div>`)}
 <br>${card("Seguro médico",`<div class="fg">${f("ns","Aseguradora",segSelect("ns",""))}${f("na","Número de afiliado",'<input id="na">')}</div>`)}
 <br>${card("Antecedentes",`<div class="fg">${f("nl","Alergias",'<input id="nl" list="alergias-list" placeholder="Medicamentos, látex, alimentos"><datalist id="alergias-list">'+ALG.map(a=>`<option value="${esc(a)}">`).join("")+'</datalist>')}</div>
 <br>${mbSel([])}
@@ -1870,7 +1871,7 @@ try{const id=await crearK("P",rec);DB.P.push({...rec,id});S.ap=id;S.pa.p=id;go("
 function fEditPac(id){const p=pk(id);if(!p.n)return toast("Paciente no encontrado.");
 const f=(id,l,i)=>`<div><label class="mu" for="${id}">${l}</label>${i}</div>`;
 const fw=(id,l,i)=>`<div style="grid-column:1/-1"><label class="mu" for="${id}">${l}</label>${i}</div>`;
-const o=modal(`<h3>Editar datos del paciente</h3><div class="fg">
+const o=modal(`<h3>Editar datos del paciente</h3><div class="fg fgstack">
 ${f("ep_n","Nombre completo *",`<input id="ep_n" value="${esc(p.n)}">`)}
 ${f("ep_fn","Fecha de nacimiento *",fNac("ep_fn",p.fn))}
 ${f("ep_e","Edad",`<input id="ep_e" inputmode="numeric" value="${esc(p.e||"")}">`)}
