@@ -56,8 +56,10 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - `EA` amplía la atención con estados médicos: `Evaluación completada`, `Estudios indicados`, `Estudios revisados`, `Diagnóstico definido`, `Tratamiento indicado`, `En tratamiento`, `Cirugía programada`, `Postoperatorio`, `Órtesis indicada`, `En rehabilitación` y `En control`. Se guardan en `estado_atencion`; no requieren migración.
 - `TA` define transiciones válidas desde cada estado. `NEXT`/`NL` se mantienen para los botones rápidos de la agenda.
 - `ETAPAS` y `FLUJO` derivan la etapa del proceso, la sección sugerida y el texto de ayuda desde `p.ea`. **No se guarda un campo nuevo**: los registros antiguas siguen funcionando.
-- El stepper de seguimiento (`rutaHtml`) y sus botones «Ir a …» se retiraron de `#xpZone`: el proceso se muestra únicamente con `barraProceso(p)` en la cabecera y en la tarjeta «Estado del paciente». La pestaña sugerida conserva la clase `sug`.
-- `barraProceso(p)` dibuja la barra de avance del perfil: nueve segmentos, etapa actual resaltada, nombre de la etapa y «Paso N de 9». Se muestra únicamente encabezando la tarjeta «Estado del paciente» dentro de `.est-proc`; debajo se conserva el chip de atención, el texto de la ruta y el último cambio. La cabecera `.ph-chips` solo mantiene autorización y alergia.
+- El stepper de seguimiento (`rutaHtml`) y sus botones «Ir a …» se retiraron de `#xpZone`: el proceso se muestra únicamente con `barraProceso(p)` en la cabecera del paciente. La pestaña sugerida conserva la clase `sug`.
+- `barraProceso(p)` dibuja la barra de avance del perfil: nueve segmentos, etapa actual resaltada, nombre de la etapa y «Paso N de 9». Se muestra en la cabecera del paciente (`.card.ph` → `.ph-proc`), debajo de `.ph-head`; la tarjeta «Estado del paciente» conserva solo el chip de atención, el texto de la ruta, el último cambio y la tabla de autorización. `.ph-proc .proc` ocupa todo el ancho disponible.
+- Al guardar un registro, `avanzarProceso()` aplica el protocolo automático con el mapa `AUTO_ETAPA`: evaluación → «Evaluación completada», estudio indicado → «Estudios indicados», estudio revisado → «Estudios revisados», diagnóstico → «Diagnóstico definido», receta/procedimientos → «Tratamiento indicado», cirugía → «Cirugía programada» (omite canceladas), órtesis → «Órtesis indicada», sesión/PROM → «En rehabilitación». El avance es **solo hacia adelante** (nunca retrocede), registra una entrada en `historial` y persiste con `editarK("P",p)`; no requiere «Cambiar estado».
+- `aplicarAvance()` decide en memoria y `avanzarProceso()` guarda; la barra del encabezado se refresca con `actualizarBarraProceso()` cuando la navegación por pestañas no redibuja la cabecera.
 - `banner()` y `listaP()` muestran la etapa actual. Tras guardar `fEst()` se llama a `draw()` completo para que cabecera y barra se actualicen; la navegación por pestañas sigue siendo parcial.
 
 ---
@@ -90,15 +92,16 @@ Después de cualquier cambio visual:
 6. En Pacientes, confirmar que los tres iconos de acción siguen en una sola línea (`flex-wrap:nowrap`).
 7. Navegar entre módulos con paciente activo: `.ab` debe ser el mismo nodo (`isSameNode === true`).
 8. En el Resumen, confirmar que los dos iconos de edición están en una sola línea y que abren `fEditPac` y `fAnt`.
-9. Cambiar el estado a «Estudios indicados»: la pestaña sugerida se marca, la barra del perfil muestra «Estudios · Paso 3 de 9» y el banner del paciente refleja la etapa. No debe aparecer ningún stepper ni botón «Ir a …» debajo de la ficha.
+9. Cambiar el estado a «Estudios indicados»: la pestaña sugerida se marca, la barra del perfil muestra «Estudios · Paso 3 de 9» y el banner del paciente refleja la etapa. No debe aparecer ningún stepper ni botón «Ir a …» debajo de la ficha. La barra debe estar en la cabecera del paciente, no en la tarjeta «Estado del paciente».
 10. Revisar consola: cero errores.
 11. Probar con `prefers-reduced-motion`: sin skeleton y sin animaciones.
 12. Abrir modales con y sin cabecera de cierre: debe haber un solo icono X visible, sin botones de texto «Cancelar»/«Cerrar», y el X debe cerrar la ventana.
 13. Guardar con un campo obligatorio vacío: aparece el giro, se muestra el error y el giro desaparece sin bloquear el botón.
 14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Descargar, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
 15. En «Nuevo paciente», comprobar que el campo Edad no se superpone con la fecha de nacimiento y que cada etiqueta queda sobre su campo; repetir en «Editar datos del paciente».
-16. En el Resumen, comprobar que la barra de avance aparece solo en la tarjeta «Estado del paciente», con el nombre de la etapa, el paso correcto y nueve segmentos; la cabecera del paciente no debe repetirla.
+16. En el Resumen, comprobar que la barra de avance aparece en la cabecera del paciente (`.ph-proc`), con el nombre de la etapa, el paso correcto y nueve segmentos; la tarjeta «Estado del paciente» no debe repetirla.
 17. En las pestañas del expediente, confirmar que son ovaladas y que al cambiar de sección el resaltado se desplaza con transición suave, sin saltos ni parpadeos.
+18. Guardar una evaluación, un estudio, un estudio revisado, un diagnóstico, una receta, una cirugía, una órtesis o una sesión/PROM: la barra debe avanzar sola a la etapa correspondiente, sin pulsar «Cambiar estado», y nunca retroceder al guardar algo de una etapa anterior. El cambio debe quedar en el historial del paciente.
 
 ---
 
@@ -115,3 +118,4 @@ Después de cualquier cambio visual:
 | este commit | Se retira el stepper de seguimiento y sus botones bajo la ficha; queda solo la barra de avance. |
 | este commit | La barra de avance queda únicamente en la tarjeta «Estado del paciente»; se retira de la cabecera. |
 | este commit | Pestañas del expediente ovaladas, con resaltado atenuado y transición suave. |
+| este commit | La barra vuelve a la cabecera del paciente y el proceso avanza automáticamente al guardar cada registro (solo hacia adelante, con historial). |
