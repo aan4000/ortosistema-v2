@@ -56,7 +56,7 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - `TA` define transiciones válidas desde cada estado. `NEXT`/`NL` se mantienen para los botones rápidos de la agenda.
 - `ETAPAS` y `FLUJO` derivan la etapa del proceso, la sección sugerida y el texto de ayuda desde `p.ea`. **No se guarda un campo nuevo**: los registros antiguas siguen funcionando.
 - El stepper de seguimiento (`rutaHtml`) y sus botones «Ir a …» se retiraron de `#xpZone`: el proceso se muestra únicamente con `barraProceso(p)` en la cabecera y en la tarjeta «Estado del paciente». La pestaña sugerida conserva la clase `sug`.
-- `barraProceso(p)` dibuja la barra de avance del perfil: nueve segmentos, etapa actual resaltada, nombre de la etapa y «Paso N de 9». Sustituye el chip de estado en `.ph-chips` y encabeza la tarjeta «Estado del paciente» dentro de `.est-proc`; debajo se conserva el chip de atención, el texto de la ruta y el último cambio.
+- `barraProceso(p)` dibuja la barra de avance del perfil: nueve segmentos, etapa actual resaltada, nombre de la etapa y «Paso N de 9». Se muestra únicamente encabezando la tarjeta «Estado del paciente» dentro de `.est-proc`; debajo se conserva el chip de atención, el texto de la ruta y el último cambio. La cabecera `.ph-chips` solo mantiene autorización y alergia.
 - `banner()` y `listaP()` muestran la etapa actual. Tras guardar `fEst()` se llama a `draw()` completo para que cabecera y barra se actualicen; la navegación por pestañas sigue siendo parcial.
 
 ---
@@ -96,7 +96,7 @@ Después de cualquier cambio visual:
 13. Guardar con un campo obligatorio vacío: aparece el giro, se muestra el error y el giro desaparece sin bloquear el botón.
 14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Descargar, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
 15. En «Nuevo paciente», comprobar que el campo Edad no se superpone con la fecha de nacimiento y que cada etiqueta queda sobre su campo; repetir en «Editar datos del paciente».
-16. En la cabecera del paciente y en la tarjeta «Estado del paciente», comprobar que la barra muestra el nombre de la etapa, el paso correcto y nueve segmentos, sin desbordes ni scroll horizontal en escritorio y en móvil.
+16. En el Resumen, comprobar que la barra de avance aparece solo en la tarjeta «Estado del paciente», con el nombre de la etapa, el paso correcto y nueve segmentos; la cabecera del paciente no debe repetirla.
 
 ---
 
@@ -111,3 +111,4 @@ Después de cualquier cambio visual:
 | este commit | Acciones de fila solo con icono y tooltip; restauración del mapeo `ep` del catálogo. |
 | este commit | El estado del perfil pasa a barra de avance con etapa actual y paso del proceso clínico. |
 | este commit | Se retira el stepper de seguimiento y sus botones bajo la ficha; queda solo la barra de avance. |
+| este commit | La barra de avance queda únicamente en la tarjeta «Estado del paciente»; se retira de la cabecera. |
