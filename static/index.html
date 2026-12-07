@@ -400,11 +400,11 @@ td .icb svg{width:15px;height:15px}
 .row,.tb,.ph-head,.ph-actions{align-items:center}
 /* Perfil del paciente: las pestañas cambian sin redibujar la cabecera. */
 .xp-zone{position:relative;min-height:220px}
-.xp-zone .tabs{gap:4px;margin:12px 0 10px;padding:4px;border:1px solid var(--bd);border-radius:10px;background:color-mix(in srgb,var(--sf) 72%,var(--bg));box-shadow:var(--sh);scrollbar-width:thin}
-.xp-zone .tabs button{min-height:34px;padding:0 12px;border:1px solid transparent;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--sec);white-space:nowrap}
-.xp-zone .tabs button:hover{background:var(--pri2);color:var(--pri)}
-.xp-zone .tabs button.on{background:var(--pri);border-color:var(--pri);color:var(--onp);box-shadow:0 2px 8px color-mix(in srgb,var(--pri) 25%,transparent)}
-.xp-zone .tabs button.on:hover{color:var(--onp);filter:brightness(1.04)}
+.xp-zone .tabs{gap:5px;margin:12px 0 10px;padding:5px;border:1px solid var(--bd);border-radius:999px;background:color-mix(in srgb,var(--sf) 72%,var(--bg));box-shadow:var(--sh);scrollbar-width:thin}
+.xp-zone .tabs button{min-height:34px;padding:0 15px;border:1px solid transparent;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--sec);white-space:nowrap;transition:background .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease}
+.xp-zone .tabs button:hover{background:color-mix(in srgb,var(--pri2) 72%,var(--bg));color:var(--pri)}
+.xp-zone .tabs button.on{background:color-mix(in srgb,var(--pri) 90%,var(--tx));border-color:color-mix(in srgb,var(--pri) 70%,var(--tx));color:var(--onp);box-shadow:0 2px 10px color-mix(in srgb,var(--pri) 22%,transparent)}
+.xp-zone .tabs button.on:hover{color:var(--onp);background:color-mix(in srgb,var(--pri) 96%,var(--tx))}
 .xp-zone>.td{margin:0 2px 10px}
 .xp-zone .tab-content{animation:tabIn .22s ease both}
 .xp-zone .xp-nav{padding-top:10px;border-top:1px solid var(--bd)}

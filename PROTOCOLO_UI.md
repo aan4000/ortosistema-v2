@@ -38,6 +38,7 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - `vExp()` genera la cabecera del paciente y un contenedor estable `#xpZone` con pestañas, descripción, contenido y botones Anterior/Siguiente.
 - Al cambiar de `p-<id>-<tab>` a otra pestaña **del mismo paciente**, `go()` llama a `actualizarExpTab()` y reemplaza solo `#xpZone`. **No se llama a `draw()`**, por lo que no se redibujan sidebar, barra superior ni la ficha del paciente.
 - `skelTabPulse()` muestra un skeleton local dentro de `#xpZone` durante 180 ms + 220 ms de fade. Nunca tapa la cabecera.
+- Las pestañas del expediente son píldoras (`border-radius:999px`) dentro de una barra también ovalada; el estado activo usa un azul ligeramente atenuado y transiciones suaves de fondo, borde y sombra para identificar la sección actual.
 - Si el usuario está desplazado por debajo de las pestañas, se hace scroll suave al inicio de `#xpZone`; si ya está arriba, se conserva la posición.
 - Cambiar a otro paciente o usar la barra lateral sigue usando `draw()` completo.
 - La cabecera puede verificarse comparando el nodo `.card.ph` antes y después: debe ser el mismo elemento (`isSameNode === true`).
@@ -97,6 +98,7 @@ Después de cualquier cambio visual:
 14. En el catálogo de facturación, el icono Editar abre el procedimiento correcto y su Eliminar pide confirmación; en Documentos, Ver, Descargar, Quitar verificación y Eliminar ejecutan su acción con tooltip visible.
 15. En «Nuevo paciente», comprobar que el campo Edad no se superpone con la fecha de nacimiento y que cada etiqueta queda sobre su campo; repetir en «Editar datos del paciente».
 16. En el Resumen, comprobar que la barra de avance aparece solo en la tarjeta «Estado del paciente», con el nombre de la etapa, el paso correcto y nueve segmentos; la cabecera del paciente no debe repetirla.
+17. En las pestañas del expediente, confirmar que son ovaladas y que al cambiar de sección el resaltado se desplaza con transición suave, sin saltos ni parpadeos.
 
 ---
 
@@ -112,3 +114,4 @@ Después de cualquier cambio visual:
 | este commit | El estado del perfil pasa a barra de avance con etapa actual y paso del proceso clínico. |
 | este commit | Se retira el stepper de seguimiento y sus botones bajo la ficha; queda solo la barra de avance. |
 | este commit | La barra de avance queda únicamente en la tarjeta «Estado del paciente»; se retira de la cabecera. |
+| este commit | Pestañas del expediente ovaladas, con resaltado atenuado y transición suave. |
