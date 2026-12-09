@@ -840,6 +840,12 @@ async function subirImagen(estudioId,dataUrl){
   return r.id;
 }
 const S={user:null,open:false,sel:new Set(),clinica:localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín",psel:new Set(),pf:{g:"",q:"",pr:false,dr:""},pa:{p:null,dr:"",f:"",e:"Indicado",cg:true},ef:{p:"",t:""},upP:null,ap:null,only:true,ag:null,evi:null,of:{g:"",q:""},pe:{a:"",u:""},os:new Set(),ox:{},oa:{p:null,dr:"",f:"",e:"Indicada",ind:""},route:(location.hash||"#inicio").slice(1)||"inicio",segcat:null,adm:null,aud:[],xpSub:{},nav:{}};
+/* Nombre del centro seleccionado. Se usa en facturas, recetas y documentos
+   impresos o enviados; "OrtoSistema" queda solo como marca de la aplicación. */
+function centroNom(){
+  const u=S.user||{};
+  return String(u.clinica||S.clinica||localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín").trim();
+}
 const RL={medico:"Médico",enfermeria:"Enfermería",secretaria:"Secretaría",fisio:"Fisioterapeuta",facturacion:"Facturación",admin:"Administrador"};
 const RD={medico:"Historia clínica completa: evaluaciones, cirugías, estudios, recetas y autorizaciones.",enfermeria:"Apoyo clínico: consulta el expediente y adjunta estudios, documentos y órtesis.",secretaria:"Recepción y gestión: agenda, pacientes, documentos, referimientos, cobros y recetas.",fisio:"Rehabilitación: sesiones, PROMs, órtesis y consulta de documentos y estudios.",facturacion:"Cobros y autorizaciones: cargos, tarifario y preautorizaciones, sin editar la clínica.",admin:"Control total: usuarios, perfiles, seguridad, auditoría y todas las secciones."};
 const M=[["inicio","home","Inicio"],["agenda","cal","Agenda"],["pacientes","users","Pacientes"],["procedimientos","bone-fracture","Procedimientos"],["recetas","pill","Recetas"],["ortesis","bandage","Órtesis"],["quirofano","syringe","Quirófano"],["estudios","scan-heart","Estudios"],["documentos","clipboard-plus","Documentos"],["rehab","activity","Rehabilitación"]];
@@ -1247,7 +1253,7 @@ function fPreauth(i){
       ${fx("pa_dx","Diagnóstico (CIE-10)",`<input id="pa_dx" value="${esc(x.dx||"")}" placeholder="Ej. M17.1 - Gonartrosis">`)}
       ${fx("pa_t","Procedimiento solicitado *",`<input id="pa_t" value="${esc(x.t||"")}">`)}
       ${fx("pa_mc","Médico solicitante",`<input id="pa_mc" value="${esc(x.mc||(S.user&&S.user.rol=="medico"?S.user.nombre:""))}">`)}
-      ${fx("pa_ce","Centro médico",`<input id="pa_ce" value="${esc(x.ce||"")}">`)}
+      ${fx("pa_ce","Centro médico",`<input id="pa_ce" value="${esc(x.ce||centroNom())}">`)}
       ${fx("pa_mo","Monto estimado (RD$)",`<input id="pa_mo" type="number" min="0" step="0.01" value="${x.mo===""||x.mo==null?"":x.mo}">`)}
       ${fx("pa_d","Vigencia (días)",`<input id="pa_d" type="number" min="1" value="${x.d||30}">`)}
       ${fx("pa_e","Estado",`<select id="pa_e">${["Por solicitar","Enviada","Aprobada","Rechazada"].map(e=>`<option${e==x.e?" selected":""}>${e}</option>`).join("")}</select>`)}
@@ -1271,7 +1277,7 @@ function fPreauth(i){
 function verPreauth(i){
   const x=DB.A[i]; if(!x) return;
   const p=pk(x.p)||{}, hoy2=hoy;
-  const mailto="mailto:?subject="+encodeURIComponent("Pre-autorización - "+(p.n||"")+" - "+(x.t||""))+"&body="+encodeURIComponent("Adjunto la pre-autorización médica.\n\nPaciente: "+(p.n||"")+"\nCédula: "+(p.c||"")+"\nARS: "+(x.s||"")+"\nDiagnóstico: "+(x.dx||"")+"\nProcedimiento: "+(x.t||"")+"\nJustificación: "+(x.ju||"")+"\nMonto estimado: "+(x.mo==null?"":x.mo)+"\nVigencia: "+(x.d||"")+" días\nMédico: "+(x.mc||"")+"\nCentro: "+(x.ce||""));
+  const mailto="mailto:?subject="+encodeURIComponent("Pre-autorización - "+(p.n||"")+" - "+(x.t||""))+"&body="+encodeURIComponent("Adjunto la pre-autorización médica.\n\nPaciente: "+(p.n||"")+"\nCédula: "+(p.c||"")+"\nARS: "+(x.s||"")+"\nDiagnóstico: "+(x.dx||"")+"\nProcedimiento: "+(x.t||"")+"\nJustificación: "+(x.ju||"")+"\nMonto estimado: "+(x.mo==null?"":x.mo)+"\nVigencia: "+(x.d||"")+" días\nMédico: "+(x.mc||"")+"\nCentro: "+(x.ce||centroNom()));
   const win=window.open("","_blank");
   if(!win) return toast("Permite ventanas emergentes para ver la autorización.");
   const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pre-autorización - ${esc(p.n||"")}</title>
@@ -1335,7 +1341,7 @@ function verPreauth(i){
     <div class="box">
       <div class="grid">
         <div class="field"><span class="lbl">Médico solicitante</span><div class="val">${esc(x.mc||"")}</div></div>
-        <div class="field"><span class="lbl">Centro médico</span><div class="val">${esc(x.ce||"")}</div></div>
+        <div class="field"><span class="lbl">Centro médico</span><div class="val">${esc(x.ce||centroNom())}</div></div>
         <div class="field"><span class="lbl">Especialidad</span><div class="val"></div></div>
         <div class="field"><span class="lbl">Teléfono</span><div class="val"></div></div>
       </div>
@@ -1365,7 +1371,7 @@ function verPreauth(i){
       <div>Firma del afiliado / paciente<br><small>${esc(p.n||"")}</small></div>
       <div>Sello del centro médico</div>
     </div>
-    <div class="footer">OrtoSistema · Documento generado el ${esc(hoy)}</div>
+    <div class="footer">${esc(centroNom())} · Documento generado el ${esc(hoy)}</div>
     <div class="actions">
       <button class="btn primary" onclick="window.print()">Imprimir</button>
       <button class="btn" onclick="window.location.href=${JSON.stringify(mailto)}">Enviar por correo</button>
@@ -1621,8 +1627,8 @@ function recPrint(id){
     if(inc("estado")&&(p.hs||[]).length)sec("HISTORIAL DE ESTADOS",(p.hs||[]).slice().reverse().map(x=>x.f+" "+x.h+" · "+x.t+" · "+(x.de||"")+" → "+(x.a||"")+(x.n?" · "+x.n:"")));
     return blk;
   };
-  const renderText=blk=>blk.map(b=>b.s?("\n"+b.s):b.p?b.p:b.l?b.l.map(x=>"  - "+x).join("\n"):"").join("\n").replace(/\n{3,}/g,"\n\n").trim();
-  const renderHtml=blk=>"<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Expediente - "+esc(p.n)+"</title><style>*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,Arial,sans-serif;margin:0;padding:28px;color:#1a2a3a;font-size:13.5px;line-height:1.55}@page{margin:16mm}@media print{body{padding:0}}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0d6efd;padding-bottom:12px;margin-bottom:18px;gap:16px}.hdr-left h1{margin:0;font-size:20px;color:#0d6efd;font-weight:700;letter-spacing:-.02em}.hdr-left .sub{font-size:11.5px;color:#586a7c;margin-top:3px;font-weight:500}.hdr-right{text-align:right;font-size:11.5px;color:#586a7c;line-height:1.6}.hdr-right b{color:#1a2a3a}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:16px;padding:12px 16px;background:#f5f8fc;border-radius:8px;border:1px solid #e2eaf2}.info-grid .row{display:flex;gap:6px;font-size:12.5px}.info-grid .lbl{color:#586a7c;font-weight:600;min-width:90px}.info-grid .val{color:#1a2a3a}.sec{font-size:12.5px;font-weight:700;color:#0d6efd;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px;padding-bottom:5px;border-bottom:2px solid #e2eaf2;display:flex;align-items:center;gap:8px}.sec::before{content:'';width:4px;height:14px;background:#0d6efd;border-radius:2px}.p{margin:4px 0;font-size:13.5px}.mu{color:#586a7c;font-size:12px}ul{margin:4px 0 8px;padding-left:20px}li{margin:3px 0;font-size:13px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid #e6edf5;font-size:10.5px;color:#9aa8b8;text-align:center}@media print{h2{page-break-after:avoid}.sec{page-break-after:avoid}table{page-break-inside:avoid}}</style></head><body><div class='hdr'><div class='hdr-left'><h1>EXPEDIENTE CLÍNICO</h1><div class='sub'>OrtoSistema · Ortopedia y Traumatología</div></div><div class='hdr-right'><div><b>Paciente:</b> "+esc(p.n)+"</div><div><b>Código:</b> "+esc(p.cd||"—")+"</div><div><b>Fecha:</b> "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div></div></div>"+blk.map(b=>b.s?"<div class='sec'>"+esc(b.s)+"</div>":b.p?"<p class='p'>"+esc(b.p)+"</p>":b.l?"<ul>"+b.l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"").join("")+"<div class='foot'>Documento generado por OrtoSistema · "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div></body></html>";
+  const renderText=blk=>(centroNom()+"\nExpediente clínico · "+p.n+"\n\n"+blk.map(b=>b.s?("\n"+b.s):b.p?b.p:b.l?b.l.map(x=>"  - "+x).join("\n"):"").join("\n")).replace(/\n{3,}/g,"\n\n").trim();
+  const renderHtml=blk=>"<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Expediente - "+esc(p.n)+"</title><style>*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,Arial,sans-serif;margin:0;padding:28px;color:#1a2a3a;font-size:13.5px;line-height:1.55}@page{margin:16mm}@media print{body{padding:0}}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0d6efd;padding-bottom:12px;margin-bottom:18px;gap:16px}.hdr-left h1{margin:0;font-size:20px;color:#0d6efd;font-weight:700;letter-spacing:-.02em}.hdr-left .sub{font-size:11.5px;color:#586a7c;margin-top:3px;font-weight:500}.hdr-right{text-align:right;font-size:11.5px;color:#586a7c;line-height:1.6}.hdr-right b{color:#1a2a3a}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:16px;padding:12px 16px;background:#f5f8fc;border-radius:8px;border:1px solid #e2eaf2}.info-grid .row{display:flex;gap:6px;font-size:12.5px}.info-grid .lbl{color:#586a7c;font-weight:600;min-width:90px}.info-grid .val{color:#1a2a3a}.sec{font-size:12.5px;font-weight:700;color:#0d6efd;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px;padding-bottom:5px;border-bottom:2px solid #e2eaf2;display:flex;align-items:center;gap:8px}.sec::before{content:'';width:4px;height:14px;background:#0d6efd;border-radius:2px}.p{margin:4px 0;font-size:13.5px}.mu{color:#586a7c;font-size:12px}ul{margin:4px 0 8px;padding-left:20px}li{margin:3px 0;font-size:13px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid #e6edf5;font-size:10.5px;color:#9aa8b8;text-align:center}@media print{h2{page-break-after:avoid}.sec{page-break-after:avoid}table{page-break-inside:avoid}}</style></head><body><div class='hdr'><div class='hdr-left'><h1>EXPEDIENTE CLÍNICO</h1><div class='sub'>"+esc(centroNom())+" · Ortopedia y Traumatología</div></div><div class='hdr-right'><div><b>Paciente:</b> "+esc(p.n)+"</div><div><b>Código:</b> "+esc(p.cd||"—")+"</div><div><b>Fecha:</b> "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div></div></div>"+blk.map(b=>b.s?"<div class='sec'>"+esc(b.s)+"</div>":b.p?"<p class='p'>"+esc(b.p)+"</p>":b.l?"<ul>"+b.l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"").join("")+"<div class='foot'>Documento generado por "+esc(centroNom())+" · "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div></body></html>";
   const prep=()=>{const blk=blocks();if(!blk.length){o.querySelector("#rc_er").textContent="Marca al menos una sección.";return null}o.querySelector("#rc_er").textContent="";return blk};
   o.querySelector("#rc_view").onclick=()=>{const blk=prep();if(!blk)return;const w=window.open("","_blank");if(!w){toast("Permite ventanas emergentes para ver");return}w.document.write(renderHtml(blk));w.document.close();w.focus()};
   o.querySelector("#rc_print").onclick=()=>{const blk=prep();if(!blk)return;const w=window.open("","_blank");if(!w){toast("Permite ventanas emergentes para imprimir");return}w.document.write(renderHtml(blk));w.document.close();w.focus();setTimeout(()=>{w.print()},250)};
@@ -1937,7 +1943,7 @@ function telWa(t){
   return "";
 }
 function citaTexto(p,q){
-  return `${HOSPITAL_NOMBRE}\n\nHola ${p.n}, le recordamos su cita en OrtoSistema el ${q.f} a las ${q.h}`+
+  return `${HOSPITAL_NOMBRE}\n\nHola ${p.n}, le recordamos su cita en ${centroNom()} el ${q.f} a las ${q.h}`+
     (q.dr?` con ${q.dr}`:"")+`.\n\nPara confirmar o reprogramar, contacte a ${DOCTORA_NOMBRE}: ${DOCTORA_TEL}.\n\nSi no puede asistir, responda a este mensaje. ¡Gracias!`;
 }
 /* Citas de los próximos 2 días de pacientes con celular y sin recordatorio enviado */
@@ -2195,11 +2201,11 @@ p.txt{text-align:justify;margin:10px 0}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
 const certOpen=(html,printNow)=>{const w=window.open("","_blank");if(!w){toast("Permite ventanas emergentes para ver el documento");return}w.document.write(html);w.document.close();w.focus();if(printNow)setTimeout(()=>w.print(),320)};
-const certHead=(clinica,titulo,sub)=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${CERT_CSS}</style></head><body><div class="hd"><div class="lg">O</div><div><h1>${esc(clinica||"Centro médico")}</h1><p>Ortopedia y Traumatología · Consulta externa</p></div></div><div class="ttl">${esc(titulo)}</div>${sub?`<div class="sub">${esc(sub)}</div>`:""}`;
-const certFoot=()=>`<div class="foot">Documento generado por OrtoSistema · ${new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})}</div></body></html>`;
+const certHead=(clinica,titulo,sub)=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${CERT_CSS}</style></head><body><div class="hd"><div class="lg">O</div><div><h1>${esc(clinica||centroNom())}</h1><p>Ortopedia y Traumatología · Consulta externa</p></div></div><div class="ttl">${esc(titulo)}</div>${sub?`<div class="sub">${esc(sub)}</div>`:""}`;
+const certFoot=()=>`<div class="foot">Documento generado por ${esc(centroNom())} · ${new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})}</div></body></html>`;
 const certFechaLarga=f=>{const d=new Date(String(f||"")+"T12:00:00");return isNaN(d)?String(f||"—"):d.toLocaleDateString("es-DO",{day:"numeric",month:"long",year:"numeric"})};
 const certDx=pid=>{const ev=DB.E.filter(x=>x.p==pid).sort((a,b)=>iso(b.f).localeCompare(iso(a.f)))[0];const dx=ev&&ev.d&&(ev.d.dxt||ev.d.dx)||"";if(dx)return dx;const t=(ev&&ev.t||"");const m=t.match(/(?:^|\s·\s)Dx:\s*([^·]+)/);return (m&&m[1].trim())||pk(pid).dx||""};
-const certMed=()=>({dr:(S.user&&S.user.nombre)||"",esp:(S.user&&S.user.cargo)||"",ced:(S.user&&S.user.cedulaMedica)||"",ex:(S.user&&S.user.exequatur)||"",ins:S.clinica||""});
+const certMed=()=>({dr:(S.user&&S.user.nombre)||"",esp:(S.user&&S.user.cargo)||"",ced:(S.user&&S.user.cedulaMedica)||"",ex:(S.user&&S.user.exequatur)||"",ins:centroNom()});
 /* Duración: solo se muestra la unidad elegida (días calendario, semanas o meses). */
 const UND_TIEMPO=[["dias","días"],["semanas","semanas"],["meses","meses"],["horas","horas"]];
 const durTexto=(cant,uni)=>{const n=Math.max(1,parseInt(cant,10)||0);if(!n)return"";
@@ -2314,7 +2320,7 @@ function rxPrint(idx){
     const incPac=o.querySelector("#rxck_pac").checked;
     const incMed=o.querySelector("#rxck_med").checked;
     const sel=selItems();
-    let txt="RECETA MÉDICA\nOrtoSistema · Ortopedia y Traumatología\n";
+    let txt="RECETA MÉDICA\n"+centroNom()+" · Ortopedia y Traumatología\n";
     txt+="\nFecha: "+r.f+"\n";
     if(incPac){ txt+="\nPaciente: "+p.n+"\n"; if(p.e)txt+="Edad: "+p.e+" años\n"; if(p.c)txt+="Cédula: "+p.c+"\n"; if(p.s)txt+="Seguro: "+p.s+"\n"; if(p.al)txt+="Alergias: "+p.al+"\n"; }
     txt+="\n"+(r.t=="medicamento"?"MEDICAMENTOS ORTOPÉDICOS":"PRÓTESIS INDICADAS")+":\n";
@@ -2348,7 +2354,7 @@ function rxPrint(idx){
       +".firma .line{border-top:1px solid #1a2a3a;margin-top:36px;padding-top:6px;font-size:12px;color:#586a7c}"
       +".foot{margin-top:24px;padding-top:8px;border-top:1px solid #e6edf5;font-size:11px;color:#9aa8b8;text-align:center}"
       +"</style></head><body>"
-      +"<div class='hdr'><div><h1>RECETA MÉDICA</h1><div class='sub'>OrtoSistema · Ortopedia y Traumatología</div></div><div class='meta'><div><b>Fecha:</b> "+esc(r.f)+"</div><div><b>N.º:</b> RX-"+String(r.id||"").padStart(4,"0")+"</div></div></div>"
+      +"<div class='hdr'><div><h1>RECETA MÉDICA</h1><div class='sub'>"+esc(centroNom())+" · Ortopedia y Traumatología</div></div><div class='meta'><div><b>Fecha:</b> "+esc(r.f)+"</div><div><b>N.º:</b> RX-"+String(r.id||"").padStart(4,"0")+"</div></div></div>"
       +(incPac?"<div class='box'><h3>Datos del paciente</h3><div class='row'><div><div class='lbl'>Nombre</div><div class='val'>"+esc(p.n)+"</div></div><div><div class='lbl'>Edad</div><div class='val'>"+(p.e?p.e+" años":"—")+"</div></div></div><div class='row'><div><div class='lbl'>Cédula</div><div class='val'>"+esc(p.c||"—")+"</div></div><div><div class='lbl'>Seguro</div><div class='val'>"+esc(p.s||"—")+"</div></div></div>"+(p.al?"<div class='row'><div><div class='lbl'>Alergias</div><div class='val' style='color:#c62828'>"+esc(p.al)+"</div></div></div>":"")+"</div>":"")
       +"<div class='sec'>"+(r.t=="medicamento"?"Medicamentos ortopédicos":"Prótesis indicadas")+"</div>"
       +"<table><thead><tr><th class='num'>#</th><th>"+(r.t=="medicamento"?"Medicamento":"Prótesis")+"</th>"+(r.t=="medicamento"?"<th>Dosis</th><th>Presentación</th><th>Frecuencia</th><th>Duración</th>":"<th>Talla / medida</th>")+"<th style='text-align:center'>Cantidad</th></tr></thead><tbody>"
@@ -2356,7 +2362,7 @@ function rxPrint(idx){
       +"</tbody></table>"
       +(r.notas?"<div class='nota'><b>Notas:</b> "+esc(r.notas)+"</div>":"")
       +(incMed?"<div class='firma'><div><div class='line'>Médico: "+esc(medico||"—")+"</div></div><div><div class='line'>Fecha: "+esc(r.f)+"</div></div></div>":"")
-      +"<div class='foot'>Documento generado por OrtoSistema · Ortopedia y Traumatología · "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div>"
+      +"<div class='foot'>Documento generado por "+esc(centroNom())+" · Ortopedia y Traumatología · "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div>"
       +"</body></html>";
   };
   o.querySelector("#rxp_view").onclick=()=>{const w=window.open("","_blank");if(!w){toast("Permite ventanas emergentes para ver");return}w.document.write(buildHtml());w.document.close();w.focus()};
@@ -2405,7 +2411,7 @@ function facPrint(idx){
   const buildText=()=>{
     const incPac=o.querySelector("#fac_pac").checked;
     const incMed=o.querySelector("#fac_med").checked;
-    let txt="FACTURA - OrtoSistema\n";
+    let txt="FACTURA - "+centroNom()+"\n";
     if(incPac) txt+="Paciente: "+p.n+"\n"+(p.e?p.e+" anos\n":"")+(p.c?"Cédula: "+p.c+"\n":"")+(p.s?"Seguro: "+p.s+"\n":"")+(p.al?"Alergias: "+p.al+"\n":"");
     txt+="\nConcepto: "+x.t+"\n";
     if(x.c) txt+="Codigo: "+x.c+"\n";
@@ -2419,11 +2425,11 @@ function facPrint(idx){
     const incPac=o.querySelector("#fac_pac").checked;
     const incMed=o.querySelector("#fac_med").checked;
     return "<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Factura</title><style>*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,Arial,sans-serif;margin:0;padding:32px;color:#1a2a3a;font-size:14px;line-height:1.5}@page{margin:18mm}@media print{body{padding:0}}.hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f6cbd;padding-bottom:10px;margin-bottom:16px}.hdr h1{margin:0;font-size:22px;color:#0f6cbd}.hdr .sub{font-size:12px;color:#586a7c;margin-top:2px}.hdr .meta{text-align:right;font-size:12px;color:#586a7c}.box{border:1px solid #dce4ec;border-radius:8px;padding:12px 14px;margin-bottom:16px;background:#f7fafd}.box h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#0f6cbd}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:180px}.lbl{font-size:11px;color:#586a7c;text-transform:uppercase;letter-spacing:.06em}.val{font-weight:600}.tot{font-size:22px;font-weight:700;color:#0f6cbd;margin-top:10px}.firma{margin-top:40px;display:flex;justify-content:space-between;gap:20px}.firma>div{flex:1;text-align:center}.firma .line{border-top:1px solid #1a2a3a;margin-top:36px;padding-top:6px;font-size:12px;color:#586a7c}.foot{margin-top:24px;padding-top:8px;border-top:1px solid #e6edf5;font-size:11px;color:#9aa8b8;text-align:center}</style></head><body>"
-      +"<div class='hdr'><div><h1>FACTURA</h1><div class='sub'>OrtoSistema · Ortopedia y Traumatología</div></div><div class='meta'><div><b>Fecha:</b> "+x.f+"</div><div><b>Estado:</b> "+esc(x.e)+"</div></div></div>"
+      +"<div class='hdr'><div><h1>FACTURA</h1><div class='sub'>"+esc(centroNom())+" · Ortopedia y Traumatología</div></div><div class='meta'><div><b>Fecha:</b> "+x.f+"</div><div><b>Estado:</b> "+esc(x.e)+"</div></div></div>"
       +(incPac?"<div class='box'><h3>Datos del paciente</h3><div class='row'><div><div class='lbl'>Nombre</div><div class='val'>"+esc(p.n)+"</div></div><div><div class='lbl'>Edad</div><div class='val'>"+(p.e?p.e+" años":"—")+"</div></div></div><div class='row'><div><div class='lbl'>Cédula</div><div class='val'>"+esc(p.c||"—")+"</div></div><div><div class='lbl'>Seguro</div><div class='val'>"+esc(p.s||"—")+"</div></div></div>"+(p.al?"<div class='row'><div><div class='lbl'>Alergias</div><div class='val' style='color:#c62828'>"+esc(p.al)+"</div></div></div>":"")+"</div>":"")
       +"<div class='box'><h3>Servicio</h3><div class='row'><div><div class='lbl'>Código</div><div class='val'>"+esc(x.c||"—")+"</div></div><div><div class='lbl'>Concepto</div><div class='val'>"+esc(x.t)+"</div></div></div><div class='row'><div><div class='lbl'>Médico</div><div class='val'>"+esc(x.dr||"—")+"</div></div><div><div class='lbl'>Estado</div><div class='val'>"+esc(x.e)+"</div></div></div><div class='tot'>Monto: RD$ "+x.m.toLocaleString("es-DO")+"</div></div>"
       +(incMed?"<div class='firma'><div><div class='line'>Médico: "+esc(x.dr||"—")+"</div></div><div><div class='line'>Fecha: "+esc(x.f)+"</div></div></div>":"")
-      +"<div class='foot'>Documento generado por OrtoSistema · "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div>"
+      +"<div class='foot'>Documento generado por "+esc(centroNom())+" · "+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div>"
       +"</body></html>";
   };
   o.querySelector("#fac_view").onclick=()=>{const w=window.open("","_blank");if(!w){toast("Permite ventanas emergentes para ver");return}w.document.write(buildHtml());w.document.close();w.focus()};
@@ -3027,10 +3033,10 @@ function buildStatsHtml(){
   const cnt=(a,f)=>{const m={};a.forEach(x=>{const k=f(x)||"Sin dato";m[k]=(m[k]||0)+1});return Object.entries(m)};
   const rows=P.map(p=>`<tr><td>${esc(p.n)}</td><td>${p.e}</td><td>${esc(p.s||"—")}</td><td>${esc(p.dx||"—")}</td><td>${E.filter(x=>x.p==p.id).length}</td><td>${C.filter(x=>x.p==p.id).length}</td></tr>`).join("");
   return "<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Estadísticas</title><style>*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,Arial,sans-serif;margin:0;padding:32px;color:#1a2a3a;font-size:14px;line-height:1.5}@page{margin:18mm}@media print{body{padding:0}}.hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f6cbd;padding-bottom:10px;margin-bottom:16px}.hdr h1{margin:0;font-size:22px;color:#0f6cbd}.hdr .sub{font-size:12px;color:#586a7c;margin-top:2px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}.kpi{background:#f7fafd;border:1px solid #dce4ec;border-radius:8px;padding:10px 12px}.kpi b{display:block;font-size:20px;color:#0f6cbd}.kpi span{font-size:12px;color:#586a7c}table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}th{background:#0f6cbd;color:#fff;padding:7px 8px;text-align:left}td{padding:7px 8px;border-bottom:1px solid #e6edf5}.foot{margin-top:24px;padding-top:8px;border-top:1px solid #e6edf5;font-size:11px;color:#9aa8b8;text-align:center}</style></head><body>"
-    +"<div class='hdr'><div><h1>ESTADÍSTICAS DEL SISTEMA</h1><div class='sub'>OrtoSistema · Ortopedia y Traumatología</div></div><div style='text-align:right;font-size:12px;color:#586a7c'>"+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div></div>"
+    +"<div class='hdr'><div><h1>ESTADÍSTICAS DEL SISTEMA</h1><div class='sub'>"+esc(centroNom())+" · Ortopedia y Traumatología</div></div><div style='text-align:right;font-size:12px;color:#586a7c'>"+new Date().toLocaleDateString("es-DO",{day:"2-digit",month:"long",year:"numeric"})+"</div></div>"
     +"<div class='kpis'>"+kp.map(k=>"<div class='kpi'><b>"+esc(k[1])+"</b><span>"+esc(k[0])+"</span></div>").join("")+"</div>"
     +"<h3 style='color:#0f6cbd;margin:14px 0 6px'>Registro de pacientes</h3><table><thead><tr><th>Paciente</th><th>Edad</th><th>Seguro</th><th>Diagnóstico</th><th>Evaluaciones</th><th>Cirugías</th></tr></thead><tbody>"+rows+"</tbody></table>"
-    +"<div class='foot'>Documento generado por OrtoSistema</div></body></html>";
+    +"<div class='foot'>Documento generado por "+esc(centroNom())+"</div></body></html>";
 }
 function vStats(){const{P,E,C,F,B}=DB,fin=can("facturacion"),sum=a=>a.reduce((s,x)=>s+x.m,0);
 const kp=[["Pacientes",P.length],["Edad promedio",(P.length?Math.round(P.reduce((s,p)=>s+(+p.e||0),0)/P.length):0)+" años"],["Cirugías",C.length],["Sesiones de fisioterapia",F.length],...(fin?[["Por cobrar",mon(sum(B.filter(x=>x.e=="Pendiente")))],["Cobrado",mon(sum(B.filter(x=>x.e=="Cobrado")))]]:[])];

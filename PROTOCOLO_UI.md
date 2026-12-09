@@ -137,6 +137,7 @@ Después de cualquier cambio visual:
 20. En el expediente deben verse 6 pestañas de módulo (Paciente, Expediente, Examen Ortopédico, Diagnóstico, Tratamiento, Documentos); los grupos con varias subpestañas muestran la barra de subpestañas y recuerdan la última vista.
 21. Rutas antiguas (`p-<id>-resumen`, `-estudios`, `-ortasis`) deben abrir el grupo y la subpestaña correctos. En la ruta `p-<id>-diagnostico`, el botón «Guardar diagnóstico» debe existir con `data-a="dxsave:<id>"`, mostrar giro y no permitir doble envío.
 22. La paleta (Ctrl+K) debe encontrar los 7 módulos y, con paciente activo, las entradas «Paciente activo · <módulo>».
+23. Facturas, recetas, constancias, licencias, pre-autorizaciones, expediente, estadísticas y recordatorios de WhatsApp deben mostrar el nombre del centro elegido al iniciar sesión, no «OrtoSistema». «OrtoSistema» se conserva solo como marca de la interfaz (barra lateral, acceso y título de la página).
 
 ---
 
@@ -156,3 +157,4 @@ Después de cualquier cambio visual:
 | este commit | La barra vuelve a la cabecera del paciente y el proceso avanza automáticamente al guardar cada registro (solo hacia adelante, con historial). |
 | este commit | El marco de las pestañas del expediente pasa a esquinas menos ovaladas y la barra de proceso muestra «Proceso N de 9». |
 | este commit | Menú lateral y expediente reorganizados en los 7 módulos (Paciente, Expediente, Examen Ortopédico, Diagnóstico, Tratamiento, Documentos, Administración), con grupos plegables, subpestañas y rutas antiguas compatibles. |
+| este commit | El nombre del centro seleccionado se usa en facturas, recetas, constancias, licencias, pre-autorizaciones, expediente, estadísticas y WhatsApp; «OrtoSistema» queda como marca de la interfaz. |
