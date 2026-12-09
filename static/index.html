@@ -445,6 +445,19 @@ td .icb svg{width:15px;height:15px}
 .acts-edit .icb{width:30px;height:30px;min-height:30px;padding:0;flex:none;border-radius:7px}
 .acts-edit .icb svg{width:15px;height:15px}
 .xp-zone .tabs button.sug{box-shadow:inset 0 -2px 0 var(--acc)}
+/* Pestañas principales por módulo y subpestañas compactas del expediente. */
+.xp-zone .tabs.xp-groups button{min-height:38px;padding:0 16px;font-size:13px}
+.xp-zone .xp-subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 12px}
+.xp-zone .xp-subtabs button{min-height:30px;padding:0 12px;border:1px solid var(--bd);border-radius:999px;background:var(--sf);color:var(--sec);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.xp-zone .xp-subtabs button:hover{background:var(--pri2);color:var(--pri)}
+.xp-zone .xp-subtabs button.on{background:color-mix(in srgb,var(--pri) 12%,var(--sf));border-color:color-mix(in srgb,var(--pri) 42%,var(--bd));color:var(--pri)}
+/* Grupos plegables del menú lateral. */
+.navgrp{position:relative;font-weight:600}
+.navgrp .nav-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navgrp .nav-chev{display:inline-grid;place-items:center;width:22px;height:22px;flex:none;color:var(--sec);transition:transform .2s ease}
+.navgrp .nav-chev.op{transform:rotate(90deg)}
+.navgrp.act{color:var(--pri)}
+.navgrp.act .nav-ic{background:color-mix(in srgb,var(--pri) 15%,transparent)}
 /* Barra de avance del proceso clínico: reemplaza el chip de estado en el perfil. */
 .proc{display:flex;flex-direction:column;gap:5px;min-width:200px;max-width:440px;flex:1 1 300px}
 .proc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
@@ -826,11 +839,53 @@ async function subirImagen(estudioId,dataUrl){
   const r=await api("/api/imagenes",{method:"POST",body:{estudio_id:estudioId,mime,datos_base64:String(dataUrl).split(",")[1]}});
   return r.id;
 }
-const S={user:null,open:false,sel:new Set(),clinica:localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín",psel:new Set(),pf:{g:"",q:"",pr:false,dr:""},pa:{p:null,dr:"",f:"",e:"Indicado",cg:true},ef:{p:"",t:""},upP:null,ap:null,only:true,ag:null,evi:null,of:{g:"",q:""},pe:{a:"",u:""},os:new Set(),ox:{},oa:{p:null,dr:"",f:"",e:"Indicada",ind:""},route:(location.hash||"#inicio").slice(1)||"inicio",segcat:null,adm:null,aud:[]};
+const S={user:null,open:false,sel:new Set(),clinica:localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín",psel:new Set(),pf:{g:"",q:"",pr:false,dr:""},pa:{p:null,dr:"",f:"",e:"Indicado",cg:true},ef:{p:"",t:""},upP:null,ap:null,only:true,ag:null,evi:null,of:{g:"",q:""},pe:{a:"",u:""},os:new Set(),ox:{},oa:{p:null,dr:"",f:"",e:"Indicada",ind:""},route:(location.hash||"#inicio").slice(1)||"inicio",segcat:null,adm:null,aud:[],xpSub:{},nav:{}};
 const RL={medico:"Médico",enfermeria:"Enfermería",secretaria:"Secretaría",fisio:"Fisioterapeuta",facturacion:"Facturación",admin:"Administrador"};
 const RD={medico:"Historia clínica completa: evaluaciones, cirugías, estudios, recetas y autorizaciones.",enfermeria:"Apoyo clínico: consulta el expediente y adjunta estudios, documentos y órtesis.",secretaria:"Recepción y gestión: agenda, pacientes, documentos, referimientos, cobros y recetas.",fisio:"Rehabilitación: sesiones, PROMs, órtesis y consulta de documentos y estudios.",facturacion:"Cobros y autorizaciones: cargos, tarifario y preautorizaciones, sin editar la clínica.",admin:"Control total: usuarios, perfiles, seguridad, auditoría y todas las secciones."};
 const M=[["inicio","home","Inicio"],["agenda","cal","Agenda"],["pacientes","users","Pacientes"],["procedimientos","bone-fracture","Procedimientos"],["recetas","pill","Recetas"],["ortesis","bandage","Órtesis"],["quirofano","syringe","Quirófano"],["estudios","scan-heart","Estudios"],["documentos","clipboard-plus","Documentos"],["rehab","activity","Rehabilitación"]];
 const AD=[["referimientos","send","Referimientos"],["autorizaciones","shield-plus","Autorizaciones"],["facturacion","briefcase-medical","Facturación"]];
+/* Esquema de 7 módulos del menú lateral. Cada grupo es plegable; sus enlaces
+   apuntan a las rutas existentes o a pestañas del paciente activo (pt:<tab>). */
+const NAV_GROUPS=[
+  {k:"pac",l:"Paciente",i:"users",items:[
+    {r:"pacientes",l:"Pacientes",i:"users",perm:"pacientes"},
+    {r:"nuevo",l:"Nuevo paciente",i:"userplus",perm:"pacientes"},
+    {a:"pt:datos",l:"Datos generales",i:"user",perm:"pacientes",pg:"datos"}
+  ]},
+  {k:"exp",l:"Expediente",i:"clip",items:[
+    {a:"pt:historia",l:"Historia clínica",i:"clip",perm:"pacientes",pg:"historia"}
+  ]},
+  {k:"exam",l:"Examen Ortopédico",i:"stethoscope",items:[
+    {a:"pt:evaluacion",l:"Evaluación médica",i:"stethoscope",perm:"pacientes",ps:"evaluacion"},
+    {a:"pt:clinica",l:"Evaluación física y clínica",i:"act",perm:"pacientes",ps:"clinica"},
+    {r:"estudios",l:"Estudios e imágenes",i:"scan-heart",perm:"estudios"}
+  ]},
+  {k:"diag",l:"Diagnóstico",i:"scan-heart",items:[
+    {a:"pt:diagnostico",l:"Diagnóstico CIE-10",i:"scan-heart",perm:"pacientes",pg:"diagnostico"}
+  ]},
+  {k:"trat",l:"Tratamiento",i:"pill",items:[
+    {r:"recetas",l:"Recetas y medicamentos",i:"pill",perm:"recetas"},
+    {r:"procedimientos",l:"Procedimientos",i:"bone-fracture",perm:"procedimientos"},
+    {r:"ortesis",l:"Órtesis",i:"bandage",perm:"ortesis"},
+    {r:"rehab",l:"Rehabilitación",i:"activity",perm:"rehab"},
+    {r:"quirofano",l:"Quirófano",i:"syringe",perm:"quirofano"}
+  ]},
+  {k:"docs",l:"Documentos",i:"clipboard-plus",items:[
+    {r:"documentos",l:"Documentos",i:"clipboard-plus",perm:"documentos"},
+    {r:"referimientos",l:"Referimientos",i:"send",perm:"referimientos"},
+    {a:"pt:recetas",l:"Recetas e informes",i:"doc",perm:"pacientes",ps:"recetas"}
+  ]},
+  {k:"adm",l:"Administración",i:"cog",items:[
+    {r:"agenda",l:"Agenda",i:"cal",perm:"agenda"},
+    {a:"st",l:"Estadísticas",i:"chart",free:true},
+    {r:"admin",l:"Usuarios",i:"users",admin:true},
+    {r:"admin-funciones",l:"Funciones por rol",i:"shield",admin:true},
+    {r:"admin-seguridad",l:"Seguridad y actividad",i:"lock",admin:true},
+    {r:"admin-whatsapp",l:"WhatsApp",i:"wa",admin:true},
+    {r:"autorizaciones",l:"Autorizaciones",i:"shield-plus",perm:"autorizaciones"},
+    {r:"facturacion",l:"Facturación",i:"briefcase-medical",perm:"facturacion"}
+  ]}
+];
 const BC={Activo:"ok",Inactivo:"er",Programada:"in",Realizada:"ok",Pendiente:"wa","Por revisar":"wa",Revisado:"ok",Aprobada:"ok","Por solicitar":"wa",Enviada:"in",Rechazada:"er",Respondido:"ok",Cobrado:"ok",Anulada:"er",Indicado:"in",Cancelada:"er",Indicada:"in",Entregada:"ok",Programado:"in"};
 const bd=t=>{const c=BC[t]||"in";return`<span class="b ${c}">${ic({ok:"ok",wa:"clock",er:"xcirc","in":"dotc"}[c],13)}${esc(t)}</span>`};
 const pk=id=>DB.P.find(p=>p.id==id)||{};
@@ -1060,21 +1115,49 @@ $("#fpb").disabled=true;
 try{const r=await api("/api/cambiar-clave",{method:"POST",body:{actual:S.tmp,nueva:a}});if(r.token)localStorage.setItem(TK,r.token);S.tmp=null;await cargar();S.route="inicio";draw()}
 catch(e){$("#fpb").disabled=false;er(e.message)}};$("#fp1").focus()}
 
-function menu(a){let h=`<h1 class="lb"><span class="lg2">${ic("shield",18)}</span> OrtoSistema</h1><p class="mu" style="margin:0 0 8px 10px;font-size:11px;font-weight:600;color:var(--pri)">${esc((S.user&&S.user.clinica)||S.clinica||localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín")}</p>`;
-const nv=(k,i,l,s="")=>`<a class="nav${s}${a==k||(k=="pacientes"&&(a=="p"||a=="nuevo"||a=="evaluacion"))?" on":""}" href="#" data-r="${k}" title="${esc(DS[k]||"")}"><span class="nav-ic">${ic(i,20)}</span> ${l}</a>`;
-let gl=false;M.forEach(([k,i,l])=>{if(can(k)){if(!gl&&!["inicio","agenda","pacientes"].includes(k)){gl=true;h+='<div class="gl">Atención clínica</div>'}h+=nv(k,i,l)}});
-const ad=AD.filter(x=>can(x[0]));
-if(ad.length){h+='<div class="gl">Gestión</div>';const n=pend(),op=S.open||ad.some(x=>x[0]==a);
-h+=`<a class="nav" href="#" data-a="adm">${ic("folder")} Administrativo${n?`<span class="bd">${n}</span>`:""}</a>`;
-if(op)ad.forEach(([k,i,l])=>h+=nv(k,i,l," sub"))}
-if(S.user.rol=="admin")h+=nv("admin","cog","Administración");
-h+=nv("ayuda","question","Ayuda");
-return h+`<div class="sp"></div><a class="nav" href="#" data-a="um"><span class="av">${esc(S.user.nombre.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase())}</span><span style="display:grid;line-height:1.25"><b style="font-weight:600">${esc(S.user.nombre)}</b><span class="mu">${RL[S.user.rol]}</span></span></a>`}
+function menu(a){
+  let h=`<h1 class="lb"><span class="lg2">${ic("shield",18)}</span> OrtoSistema</h1><p class="mu" style="margin:0 0 8px 10px;font-size:11px;font-weight:600;color:var(--pri)">${esc((S.user&&S.user.clinica)||S.clinica||localStorage.getItem("orto_clinica")||"Centro Médico Corominas Pepín")}</p>`;
+  const rp=S.route.split("-"),isP=rp[0]==="p";
+  const pinfo=isP?resolverTab(rp[2]||"historia"):null;
+  const pg=pinfo&&pinfo.group?pinfo.group.k:"",ps=pinfo?pinfo.sub:"";
+  const on=it=>{
+    if(it.a&&it.a.indexOf("pt:")===0)return isP&&(it.pg?pg===it.pg:ps===it.ps);
+    if(!it.r)return false;
+    if(isP){
+      if(it.r==="estudios"&&ps==="estudios")return true;
+      if(it.r==="recetas"&&ps==="recetas")return true;
+      if(it.r==="documentos"&&ps==="documentos")return true;
+      if(it.r==="procedimientos"&&ps==="procedimientos")return true;
+      if(it.r==="ortesis"&&(ps==="ortasis"||ps==="ortesis"))return true;
+      if(it.r==="rehab"&&ps==="rehab")return true;
+      if(it.r==="agenda"&&ps==="citas")return true;
+      if(it.r==="referimientos"&&ps==="gestion")return true;
+    }
+    if(it.r==="admin"||it.r.indexOf("admin-")===0)return S.route===it.r;
+    if(it.r==="pacientes")return rp[0]==="pacientes";
+    return rp[0]===it.r;
+  };
+  const vis=it=>it.free||(it.admin?S.user.rol=="admin":can(it.perm||it.r||"pacientes"));
+  h+=`<a class="nav${a=="inicio"?" on":""}" href="#" data-r="inicio" title="${esc(DS.inicio||"")}"><span class="nav-ic">${ic("home",20)}</span> Inicio</a>`;
+  NAV_GROUPS.forEach(g=>{
+    const items=g.items.filter(vis);if(!items.length)return;
+    const act=navGroupActive(g.k);
+    const open=S.nav[g.k]!==undefined?S.nav[g.k]:act;
+    h+=`<a class="nav navgrp${act?" act":""}" href="#" data-a="navg:${g.k}" aria-expanded="${open}"><span class="nav-ic">${ic(g.i,20)}</span> <span class="nav-lbl">${g.l}</span><span class="nav-chev${open?" op":""}">${ic("chevr",15)}</span></a>`;
+    if(open)items.forEach(it=>{
+      const actIt=on(it);
+      const attr=it.a?`data-a="${it.a}"`:`data-r="${it.r}"`;
+      h+=`<a class="nav sub${actIt?" on":""}" href="#" ${attr} title="${esc(it.l)}"><span class="nav-ic">${ic(it.i,18)}</span> ${it.l}</a>`;
+    });
+  });
+  h+=`<a class="nav${a=="ayuda"?" on":""}" href="#" data-r="ayuda" title="${esc(DS.ayuda||"")}"><span class="nav-ic">${ic("question",20)}</span> Ayuda</a>`;
+  return h+`<div class="sp"></div><a class="nav" href="#" data-a="um"><span class="av">${esc(S.user.nombre.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase())}</span><span style="display:grid;line-height:1.25"><b style="font-weight:600">${esc(S.user.nombre)}</b><span class="mu">${RL[S.user.rol]}</span></span></a>`;
+}
 const bar=()=>`<div class="top"><button class="btn mb" data-a="mn" aria-label="Menú">${ic("menu")}</button><input id="q" readonly placeholder="Buscar paciente, número, expediente o sección (Ctrl+K)" data-a="pal"><span class="mu tdt">${fechaLarga()}</span><span class="mu" id="reloj" style="font-variant-numeric:tabular-nums;font-weight:600">${new Date().toLocaleTimeString("es-DO",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:hora12()})}</span><button class="btn" data-a="fmt" title="Formato de hora">${hora12()?"12h":"24h"}</button><button class="btn" data-a="rf" title="Actualizar datos">${ic("refresh",16)} Actualizar</button><button class="btn p" data-a="nm">${ic("plus",16)} Nuevo</button></div>`;
 
 function vAyuda(){
 return sec("Ayuda y manual de usuario")+`
-<p class="mu">Guía completa de OrtoSistema. Usa el menú lateral para ir a cada sección. El botón <b>Actualizar datos</b> (barra superior) recarga la información desde la nube.</p>
+<p class="mu">Guía completa de OrtoSistema. El menú lateral y el expediente comparten los <b>7 módulos</b>: Paciente, Expediente, Examen Ortopédico, Diagnóstico, Tratamiento, Documentos y Administración. Cada módulo del menú es plegable y se abre solo al entrar en su sección. El botón <b>Actualizar datos</b> (barra superior) recarga la información desde la nube.</p>
 ${card("1. Conceptos básicos",`
   <ul class="mu" style="line-height:1.8">
     <li><b>Paciente activo:</b> es el paciente con el que estás trabajando. Se activa con el botón "Activar" en la lista de Pacientes o al abrir su expediente. Mientras esté activo, las citas, procedimientos, recetas, estudios, documentos, etc. se guardan en su ficha.</li>
@@ -1086,18 +1169,13 @@ ${card("1. Conceptos básicos",`
 ${card("2. Inicio",`<p class="mu">Resumen de tu jornada: indicadores (citas hoy, cirugías programadas, estudios por revisar, PROMs bajos, preauth pendientes), agenda del día, alertas y accesos rápidos. Los indicadores son clicables.</p>`)}
 ${card("3. Agenda",`<p class="mu">Citas del día seleccionado y cirugías programadas. Navega entre días con las flechas o elige fecha en el calendario. Botón "Agendar cita" abre el formulario (paciente bloqueado al activo). Cada paciente aparece una sola vez aunque tenga varias citas; las horas se unen. Acciones por cita: Confirmar, Editar, Cancelar. Cirugías: fecha, hora, paciente, procedimiento, sala, estado.</p>`)}
 ${card("4. Pacientes",`<p class="mu">Directorio con checkboxes para selección múltiple y botón "Eliminar seleccionados". Buscar por nombre, cédula, teléfono, número de expediente, código del paciente, seguro o diagnóstico; los números se encuentran aunque escribas guiones o espacios de otro modo. Columnas: código / expediente, paciente (avatar+nombre+badge Activo), edad, seguro, diagnóstico, atención, autorización. Filtros por estado de atención y autorización. Botones por fila en iconos alineados: Activar/Activo, Abrir expediente y Eliminar. "Nuevo paciente" abre el formulario de registro.</p>`)}
-${card("5. Expediente del paciente (pestañas)",`<ul class="mu" style="line-height:1.8">
-  <li><b>Resumen:</b> ruta clínica del paciente, estado del paciente, datos del paciente (diagnóstico, fecha de nacimiento, sexo, alergias, seguro, cédula, teléfono, correo, expediente), antecedentes, historia cronológica, historial de estados. Los iconos de lápiz y portapapeles editan datos y antecedentes; "Cambiar estado" ofrece los estados médicos del proceso.</li>
-  <li><b>Evaluación:</b> evaluación médica estructurada. Al guardar avanza a Estudios e imágenes.</li>
-  <li><b>Estudios e imágenes:</b> estudios indicados, imágenes, estado de revisión y botón "Indicar estudio" sin salir del expediente.</li>
-  <li><b>Recetas:</b> medicamentos, prótesis, constancia médica y licencia médica imprimibles.</li>
-  <li><b>Citas:</b> citas agendadas y realizadas del paciente.</li>
-  <li><b>Clínica:</b> evaluaciones médicas y estudios de imagen. La evaluación física es una subsección desplegable ("Evaluación física").</li>
-  <li><b>Procedimientos:</b> cirugías del paciente.</li>
-  <li><b>Órtesis:</b> órtesis indicadas/entregadas.</li>
-  <li><b>Rehabilitación:</b> sesiones de fisioterapia y PROMs (cuestionarios).</li>
-  <li><b>Gestión:</b> referimientos, autorizaciones, cargos/facturación.</li>
-  <li><b>Documentos:</b> documentos adjuntos.</li>
+${card("5. Expediente del paciente (7 módulos)",`<p class="mu">El expediente se organiza en los mismos 7 módulos del menú lateral. Las pestañas principales agrupan subpestañas; al cambiar de grupo se recuerda la última subpestaña vista. Rutas antiguas como <code>resumen</code> o <code>estudios</code> siguen funcionando.</p><ul class="mu" style="line-height:1.8">
+  <li><b>Paciente (Datos generales):</b> identificación, fecha de nacimiento y edad, sexo, aseguradora, cédula, teléfono, correo y antecedentes (alergias, mórbidos, quirúrgicos, medicamentos, familiares, hábitos). Los iconos de lápiz y portapapeles editan datos y antecedentes.</li>
+  <li><b>Expediente (Historia clínica):</b> estado del paciente, cronología de la atención e historial de estados. "Cambiar estado" ofrece los estados médicos del proceso.</li>
+  <li><b>Examen Ortopédico:</b> subpestañas Evaluación médica, Estudios e imágenes y Evaluación física y clínica. La evaluación médica estructurada avanza a Estudios al guardar; aquí también se indican estudios sin salir del expediente.</li>
+  <li><b>Diagnóstico:</b> selección de diagnóstico CIE-10 o diagnóstico personalizado. Al guardar, se registra el diagnóstico y avanza el proceso sin retroceder.</li>
+  <li><b>Tratamiento:</b> subpestañas Recetas, Procedimientos, Órtesis, Rehabilitación y Citas. Recetas incluye medicamentos, prótesis, constancia médica y licencia médica imprimibles.</li>
+  <li><b>Documentos:</b> subpestañas Documentos y Gestión (referimientos, autorizaciones y cargos/facturación del paciente).</li>
 </ul>`)}
 ${card("6. Nuevo paciente",`<p class="mu">Formulario con: datos personales (nombre, fecha de nacimiento en día/mes/año, edad, sexo, cédula, teléfono con su tipo —celular o línea fija—, correo, ocupación), seguro médico (incluye "Otros" para escribir la aseguradora) y antecedentes (alergias con catálogo incluyendo AINES, motivo de consulta, mórbidos, quirúrgicos, familiares y hábitos). La ocupación se selecciona por categoría o se escribe manualmente. Al guardar, si el nombre coincide con un paciente existente, se pregunta si agregas la info al existente o creas uno nuevo.</p>`)}
 ${card("7. Quirófano",`<p class="mu">Pacientes candidatos a cirugía (procedimientos indicados) y cirugías programadas/realizadas. Programar cirugía desde un candidato o manualmente. Campos: paciente, procedimiento, lado, fecha, hora, duración, sala, cirujano, anestesia, tipo de sangre, implantes, estado, checklist preoperatorio. Las cirugías se agrupan por paciente.</p>`)}
@@ -1144,7 +1222,7 @@ ${card("Alertas",tbl(["Prioridad","Detalle"],al.map(a=>[`<span class="b ${a[0]}"
 <br>${card(`Recordatorios por WhatsApp (${recs.length})`,recs.length?`<p class="mu">Citas de los próximos 2 días de pacientes con <b>celular</b>. Al enviar el mensaje, la cita sale de esta lista.</p>`+tbl(["Cita","Hora","Paciente","Teléfono",""],recs.map(({q,p})=>[`${esc(q.f)} · ${{0:"hoy",1:"mañana",2:"en 2 días"}[dias(iso(q.f))]||""}`,q.h,pl(p.id),esc(p.tl),`<button class="btn p" data-a="warec:${q.id}">${ic("wa",16)} Enviar recordatorio</button>`])):`<p class="mu">No hay recordatorios pendientes. Cuando agendes una cita a un paciente con celular, aparecerá aquí 2 días antes de la cita.</p>`)}
 ${card("Cirugías próximas",tbl(["Fecha","Paciente","Procedimiento","Estado"],C.filter(x=>x.e=="Programada").map(x=>[x.f,pl(x.p),esc(x.t),bd(x.e)])))}`}
 const DS={inicio:"Resumen de tu jornada: indicadores, agenda y alertas que requieren atención.",agenda:"Citas del día y cirugías programadas, en un solo lugar.",pacientes:"Directorio de pacientes con los estados de atención y autorización. Abre un expediente para ver su historia clínica completa.",quirofano:"Cirugías programadas y realizadas, con los implantes utilizados en cada una.",estudios:"Sube radiografías, ecografías y otros estudios, y ábrelos en el visor con zoom, giro y contraste.",rehab:"Sesiones de fisioterapia, nivel de dolor y cuestionarios de resultados (PROMs).",referimientos:"Pacientes enviados a otros especialistas y recibidos de ellos, con su estado.",autorizaciones:"Preautorizaciones de las aseguradoras: qué falta solicitar, qué está en trámite y qué ya fue aprobado.",facturacion:"Cargos por servicios con el médico responsable, y el catálogo de procedimientos con sus precios aprobados.",admin:"Crea usuarios y define qué secciones puede usar cada rol.",nuevo:"Registro completo de un paciente nuevo: datos personales, seguro y antecedentes (alergias incluidas).",procedimientos:"Elige procedimientos del catálogo y asígnalos al paciente. Puedes generar el cargo de facturación al mismo tiempo.",documentos:"Consentimientos, informes, recetas y otros archivos del paciente. Súbelos, descárgalos o elimínalos.",ortesis:"Elige órtesis (férulas, rodilleras, collarines, fajas y más), define lado y talla, y asígnalas al paciente activo.",evaluacion:"Formulario clínico estructurado: elige opciones, marca hallazgos y guarda la evaluación en el expediente.",ayuda:"Manual de usuario y ayuda del sistema."};
-const TD={estudios:"Estudios de imagen indicados al paciente, sus imágenes y su estado de revisión.",resumen:"Datos clave, antecedentes y todo lo ocurrido con el paciente, de lo más reciente a lo más antiguo.",citas:"Citas agendadas y realizadas para este paciente.",clinica:"Evaluaciones médicas y estudios de imagen.",evaluacion:"Evaluación clínica estructurada y hallazgos.",recetas:"Recetas de medicamentos y prótesis; constancia médica y licencia médica imprimibles.",procedimientos:"Cirugías del paciente y los implantes utilizados.",rehab:"Sesiones de fisioterapia y cuestionarios de resultados (PROMs).",gestion:"Referimientos, preautorizaciones y cargos de este paciente.",documentos:"Archivos y documentos del paciente.",ortesis:"Órtesis indicadas al paciente, con lado, talla e indicaciones de uso."};
+const TD={datos:"Registro y datos generales del paciente: identificación, seguro, contacto y antecedentes.",diagnostico:"Diagnóstico CIE-10 o diagnóstico personalizado del paciente, con avance automático del proceso.",historia:"Historia clínica completa: estado del paciente, cronología de la atención e historial de estados.",examen:"Exploración por región anatómica: evaluación médica, evaluación física y estudios de imagen.",tratamiento:"Medicamentos, procedimientos, órtesis, rehabilitación y cirugía indicados al paciente.",docs:"Recetas, informes, certificados, referencias y documentos del paciente.",estudios:"Estudios de imagen indicados al paciente, sus imágenes y su estado de revisión.",resumen:"Datos clave, antecedentes y todo lo ocurrido con el paciente, de lo más reciente a lo más antiguo.",citas:"Citas agendadas y realizadas para este paciente.",clinica:"Evaluaciones médicas y estudios de imagen.",evaluacion:"Evaluación clínica estructurada y hallazgos.",recetas:"Recetas de medicamentos y prótesis; constancia médica y licencia médica imprimibles.",procedimientos:"Cirugías del paciente y los implantes utilizados.",rehab:"Sesiones de fisioterapia y cuestionarios de resultados (PROMs).",gestion:"Referimientos, preautorizaciones y cargos de este paciente.",documentos:"Archivos y documentos del paciente.",ortesis:"Órtesis indicadas al paciente, con lado, talla e indicaciones de uso."};
 /* Misma discrepancia ortasis/ortesis en las descripciones de pestañas. */
 TD.ortasis = TD.ortesis;
 const SI={agenda:"cal",pacientes:"users",procedimientos:"bone-fracture",ortesis:"bandage",quirofano:"syringe",estudios:"scan-heart",documentos:"clipboard-plus",rehab:"activity",referimientos:"send",autorizaciones:"shield-plus",facturacion:"briefcase-medical",admin:"cog",nuevo:"user-plus",evaluacion:"stethoscope",ayuda:"question",citas:"calplus"},KI={agenda:"cal",quirofano:"syringe",estudios:"scan-heart",rehab:"activity",autorizaciones:"shield-plus",facturacion:"briefcase-medical",pacientes:"users",referimientos:"send",citas:"calplus"};
@@ -1307,6 +1385,7 @@ return`<p><button class="btn p" data-r="facturacion-nueva">${ic("plus",16)} Nuev
    actualiza automáticamente pestañas, navegación y barra lateral.
    Nunca se oculta con CSS: se omite el elemento en el render (draw/menu/vExp). */
 const PERMISO_TAB={
+  datos:["pacientes"],
   resumen:["pacientes"],
   citas:["agenda"],
   clinica:["estudios","pacientes"],
@@ -1317,15 +1396,93 @@ const PERMISO_TAB={
   ortasis:["ortesis"],
   rehab:["rehab"],
   gestion:["referimientos","autorizaciones","facturacion"],
-  documentos:["documentos"]
+  documentos:["documentos"],
+  diagnostico:["pacientes"]
 };
-const tabVisible=k=>{const req=PERMISO_TAB[k];if(!req)return true;return req.some(m=>can(m))};
-function vExp(id,tab="resumen"){if(!tabVisible(tab)){const _vis=_tabOrder.length?_tabOrder[0]:"resumen";tab=_vis}const p=pk(id);if(!p.n)return"<p>Paciente no encontrado.</p>";const RT=ruta(p);
+/* Agrupación de las pestañas del expediente en los 7 módulos del sistema.
+   Las rutas antiguas (p-<id>-resumen, -estudios, etc.) siguen funcionando:
+   cada subpestaña se resuelve a su grupo y cada grupo recuerda la última
+   subpestaña vista en S.xpSub. */
+const TAB_GROUPS=[
+  {k:"datos",l:"Paciente",i:"user",subs:["datos"]},
+  {k:"historia",l:"Expediente",i:"clip",subs:["resumen"]},
+  {k:"examen",l:"Examen Ortopédico",i:"stethoscope",subs:["evaluacion","estudios","clinica"]},
+  {k:"diagnostico",l:"Diagnóstico",i:"scan-heart",subs:["diagnostico"]},
+  {k:"tratamiento",l:"Tratamiento",i:"pill",subs:["recetas","procedimientos","ortasis","rehab","citas"]},
+  {k:"docs",l:"Documentos",i:"clipboard-plus",subs:["documentos","gestion"]}
+];
+const TAB_GROUP_BY_KEY={},TAB_GROUP_OF_SUB={};
+TAB_GROUPS.forEach(g=>{TAB_GROUP_BY_KEY[g.k]=g;g.subs.forEach(s=>{if(!TAB_GROUP_OF_SUB[s])TAB_GROUP_OF_SUB[s]=g.k})});
+const TAB_SUB_LABELS={datos:"Datos generales",resumen:"Historia clínica",evaluacion:"Evaluación médica",estudios:"Estudios e imágenes",clinica:"Evaluación física y clínica",diagnostico:"Diagnóstico",recetas:"Recetas",procedimientos:"Procedimientos",ortasis:"Órtesis",rehab:"Rehabilitación",citas:"Citas",documentos:"Documentos",gestion:"Gestión"};
+function tabVisibleSub(k){const req=PERMISO_TAB[k];if(!req)return true;return req.some(m=>can(m))}
+function tabVisible(k){const g=TAB_GROUP_BY_KEY[k];if(g)return g.subs.some(tabVisibleSub);return tabVisibleSub(k)}
+const primerTabVisible=()=>{const g=TAB_GROUPS.find(x=>x.subs.some(tabVisibleSub));return g?g.k:"historia"};
+const subTabVisible=k=>tabVisibleSub(k);
+function resolverTab(tab){
+  const g=TAB_GROUP_BY_KEY[tab];
+  if(g){
+    const subs=g.subs.filter(tabVisibleSub),rem=(S.xpSub||{})[g.k];
+    const sub=(rem&&subs.includes(rem))?rem:(subs[0]||g.subs[0]);
+    return {group:g,sub};
+  }
+  const gk=TAB_GROUP_OF_SUB[tab];
+  if(gk){const group=TAB_GROUP_BY_KEY[gk];if(tabVisibleSub(tab))S.xpSub[gk]=tab;return {group,sub:tab}}
+  return {group:null,sub:tab};
+}
+/* Devuelve la clave del grupo del menú lateral activo para la ruta actual. */
+function navGroupActive(k){
+  const rp=String(S.route||"").split("-");
+  if(rp[0]==="p"){
+    const info=resolverTab(rp[2]||"historia"),pg=info.group?info.group.k:"";
+    return ({datos:"pac",historia:"exp",examen:"exam",diagnostico:"diag",tratamiento:"trat",docs:"docs"})[pg]===k;
+  }
+  const a=rp[0];
+  if(["agenda","admin","autorizaciones","facturacion"].includes(a))return k==="adm";
+  if(["documentos","referimientos"].includes(a))return k==="docs";
+  if(["recetas","procedimientos","ortesis","rehab","quirofano"].includes(a))return k==="trat";
+  if(["evaluacion","estudios"].includes(a))return k==="exam";
+  if(["pacientes","nuevo"].includes(a))return k==="pac";
+  return false;
+}
+/* Guarda el diagnóstico del paciente con estado de carga y sin doble envío. */
+async function guardarDiagnostico(id){
+  const p=pk(id);if(!p||!p.n)return;
+  const sel=document.getElementById("dx_cie"),txt=document.getElementById("dx_txt"),err=document.getElementById("dx_e"),btn=document.getElementById("dx_save");
+  const code=sel?sel.value:"",custom=txt?txt.value.trim():"",row=DXM.find(x=>x[0]===code);
+  const dx=row?row[0]+" · "+row[1]:custom;
+  if(btn){btn.disabled=true;btn.classList.add("cargando")}
+  const antes=p.dx||"";
+  p.dx=dx;
+  try{
+    aplicarAvance(p,"diagnostico","Diagnóstico registrado");
+    await editarK("P",p);
+    toast(dx?"Diagnóstico guardado":"Diagnóstico eliminado");
+    draw();
+  }catch(e){
+    p.dx=antes;
+    if(err)err.textContent=e.message;
+    if(btn){btn.disabled=false;btn.classList.remove("cargando")}
+  }
+}
+function grupoCount(k,c){
+  if(k==="examen")return (c.E||[]).length+(c.I||[]).length;
+  if(k==="tratamiento")return (c.X||[]).length+(c.C||[]).length+(c.PPn||[]).length+(c.OPn||[]).length+(c.F||[]).length+(c.M||[]).length+(c.Qp||[]).length;
+  if(k==="docs")return (c.Dd||[]).length+(c.R||[]).length+(c.A||[]).length+(c.B||[]).length;
+  return 0;
+}
+function vExp(id,tab="historia"){
+if(!tabVisible(tab))tab=primerTabVisible();
+const p=pk(id);if(!p.n)return"<p>Paciente no encontrado.</p>";const RT=ruta(p);
+const _res=resolverTab(tab),_gkey=_res.group?_res.group.k:"",_sub=_res.sub;
 const f=a=>DB[a].filter(x=>x.p==id),E=f("E"),I=f("I"),C=f("C"),F=f("F"),M=f("M"),R=f("R"),A=f("A"),B=f("B"),Dd=f("D"),PPn=f("PP"),OPn=f("OP"),X=f("X"),Qp=DB.Q.filter(q=>q.p==id);
-const T=[["resumen","Resumen",0],["evaluacion","Evaluación",E.length],["estudios","Estudios e imágenes",I.length],["recetas","Recetas",X.length],["citas","Citas",Qp.length],["procedimientos","Procedimientos",C.length+PPn.length],["ortasis","Órtesis",OPn.length],["clinica","Clínica",E.length+I.length],["rehab","Rehabilitación",F.length+M.length],["gestion","Gestión",R.length+A.length+B.length],["documentos","Documentos",Dd.length]].filter(([k])=>tabVisible(k));
+const _gc={E,I,X,C,F,M,R,A,B,Dd,PPn,OPn,Qp,tl:[],p},
+_grupos=TAB_GROUPS.map(g=>{const subs=g.subs.filter(tabVisibleSub);return {g,subs,n:grupoCount(g.k,_gc),vis:subs.length>0}}).filter(x=>x.vis),
+_gAct=_res.group,_gsubs=_gAct?_gAct.subs.filter(tabVisibleSub):[],
+_sugGroup=RT.tab?(TAB_GROUP_OF_SUB[RT.tab]||RT.tab):null;
 const tlRaw=[...E.map(x=>[x.f,"Evaluación: "+x.t]),...I.map(x=>[x.f,nomEst(x.t)]),...C.map(x=>[x.f,"Cirugía: "+x.t]),...F.map(x=>[x.f,"Fisioterapia: "+x.t]),...M.map(x=>[x.f,`${x.t} (${x.s}%)`]),...R.map(x=>[x.f,"Referimiento: "+x.t]),...B.map(x=>[x.f,"Cargo: "+x.t]),...PPn.map(x=>[x.f,"Procedimiento: "+x.t]),...OPn.map(x=>[x.f,"Órtesis: "+x.n])];
 const _seen=new Set();const tl=tlRaw.filter(x=>{const k=x[0]+"|"+x[1];if(_seen.has(k))return false;_seen.add(k);return true}).sort((a,b)=>d8(b[0]).localeCompare(d8(a[0])));
-const B2={resumen:()=>`${card("Estado del paciente",estCard(p))}<div class="acts acts-edit"><button class="icb" data-a="epac:${id}" data-tip="Editar datos del paciente" aria-label="Editar datos del paciente">${ic("edit",16)}</button><button class="icb" data-a="ant" data-tip="Editar antecedentes del paciente" aria-label="Editar antecedentes del paciente">${ic("clip",16)}</button></div><div class="grid g2">${card("Datos del paciente",tbl(["Dato","Detalle"],[["Diagnóstico activo",esc(p.dx||"—")],["Fecha de nacimiento",p.fn?esc(dmy(p.fn))+" ("+edadDe(p.fn)+" años)":"—"],["Sexo",esc(p.sx||"—")],["Aseguradora",esc((p.s||"—")+(p.na?" · afiliado "+p.na:""))],["Cédula",esc(p.c||"—")],["Teléfono",esc((p.tl||"—")+(p.tl&&p.tt?" · "+p.tt:""))],["Correo",esc(p.em||"—")]]))}${card("Antecedentes",tbl(["Tipo","Detalle"],[["Alergias",esc(p.al||"Ninguna registrada")],["Mórbidos",esc(p.am||"No registrados")],["Quirúrgicos",esc(p.aq||"No registrados")],["Medicamentos actuales",esc(p.me||"No registrados")],["Familiares",esc(p.af||"No registrados")],["Hábitos",esc(p.ha||"No registrados")]]))}</div>${card("Historia en orden cronológico",tbl(["Fecha","Actividad"],tl.map(x=>[x[0],esc(x[1])])))}<br>${card("Historial de estados",tbl(["Fecha y hora","Tipo","Cambio","Usuario","Nota"],(p.hs||[]).slice().reverse().map(x=>[x.f+" "+x.h,esc(x.t),esc(x.de)+" → "+esc(x.a),esc(x.u),esc(x.n||"—")])))}`,
+const _pDatos=()=>`<div class="acts acts-edit"><button class="icb" data-a="epac:${id}" data-tip="Editar datos del paciente" aria-label="Editar datos del paciente">${ic("edit",16)}</button><button class="icb" data-a="ant" data-tip="Editar antecedentes del paciente" aria-label="Editar antecedentes del paciente">${ic("clip",16)}</button></div><div class="grid g2">${card("Datos del paciente",tbl(["Dato","Detalle"],[["Diagnóstico activo",esc(p.dx||"—")],["Fecha de nacimiento",p.fn?esc(dmy(p.fn))+" ("+edadDe(p.fn)+" años)":"—"],["Sexo",esc(p.sx||"—")],["Aseguradora",esc((p.s||"—")+(p.na?" · afiliado "+p.na:""))],["Cédula",esc(p.c||"—")],["Teléfono",esc((p.tl||"—")+(p.tl&&p.tt?" · "+p.tt:""))],["Correo",esc(p.em||"—")]]))}${card("Antecedentes",tbl(["Tipo","Detalle"],[["Alergias",esc(p.al||"Ninguna registrada")],["Mórbidos",esc(p.am||"No registrados")],["Quirúrgicos",esc(p.aq||"No registrados")],["Medicamentos actuales",esc(p.me||"No registrados")],["Familiares",esc(p.af||"No registrados")],["Hábitos",esc(p.ha||"No registrados")]]))}</div>`;
+const B2={datos:_pDatos,resumen:()=>`${card("Estado del paciente",estCard(p))}${card("Historia en orden cronológico",tbl(["Fecha","Actividad"],tl.map(x=>[x[0],esc(x[1])])))}<br>${card("Historial de estados",tbl(["Fecha y hora","Tipo","Cambio","Usuario","Nota"],(p.hs||[]).slice().reverse().map(x=>[x.f+" "+x.h,esc(x.t),esc(x.de)+" → "+esc(x.a),esc(x.u),esc(x.n||"—")])))}`,
 citas:()=>`<div class="row" style="margin-bottom:12px"><button class="btn p" data-a="cip:${id}">${ic("calplus",16)} Agendar cita para ${esc(p.n)}</button><span class="mu">${Qp.length} cita${Qp.length!==1?"s":""} registrada${Qp.length!==1?"s":""}</span></div>`+card("Citas del paciente",Qp.length?tbl(["Fecha","Hora","Tipo","Médico","Estado",""],Qp.map(q=>[q.f,q.h,esc(q.ty||"Control"),esc(q.dr||"—"),bd(q.e||"Programada"),"<button class=\"btn\" data-a=\"eci:"+q.id+"\">"+ic("edit",14)+"</button>"])):"<p class=\"mu\">No hay citas registradas para este paciente. Usa el botón de arriba para agendar la primera.</p>"),
 evaluacion:()=>`<p><button class="btn p" data-a="ev:med">${ic("stethoscope",16)} Evaluación médica</button></p>`+card("Evaluaciones médicas",tk("E",id,["Fecha","Tipo","Resumen"],x=>[x.f,esc(x.tp||"General"),esc(x.t)]))+"<br>",
 estudios:()=>`<div class="row" style="margin-bottom:12px"><button class="btn p" data-a="iest:${id}">${ic("scan",16)} Indicar estudio</button><span class="mu">${I.length} estudio${I.length!==1?"s":""} registrado${I.length!==1?"s":""}</span></div>`+card("Estudios e imágenes",I.length?tbl(["Fecha","Estudio","Región","Estado","Imagen",""],I.map(x=>[x.f,esc(nomEst(x.t)),esc(x.rg||"—"),bd(x.r),x.th?`<img class="thm" src="${x.th}" alt="Vista previa" data-a="vw:${DB.I.indexOf(x)}">`:'<span class="mu">Sin imagen</span>',(x.im?`<button class="icb" data-a="vw:${DB.I.indexOf(x)}" data-tip="Ver imagen" aria-label="Ver imagen">${ic("eye",17)}</button>`:"")+(x.r=="Por revisar"?`<button class="icb" data-a="rev:${DB.I.indexOf(x)}" data-tip="Marcar revisado" aria-label="Marcar revisado">${ic("check",17)}</button>`:"")])):"<p class=\"mu\">No hay estudios registrados. Usa «Indicar estudio» para solicitar el primero.</p>")+"<br>"+`<p class="mu">Para adjuntar la imagen del resultado, abre <b>Estudios</b> desde la barra lateral con este paciente activo.</p>`,
@@ -1337,11 +1494,17 @@ ortesis:()=>`<div class="row" style="margin-bottom:12px"><button class="btn p" d
 recetas:()=>`<div class="row" style="margin-bottom:12px"><button class="btn p" data-a="rxn">${ic("plus",16)} Nueva receta</button><button class="btn" data-a="cm:${id}">${ic("doc",16)} Constancia médica</button><button class="btn" data-a="lm:${id}">${ic("printer",16)} Licencia médica</button></div>`+card("Recetas del paciente",tbl(["Fecha","Tipo","Ítems","Verificación"],X.map(x=>[x.f,x.t=="medicamento"?"Medicamento":"Prótesis",x.it.length+" ítem(s)",vb(x)]))),
 documentos:()=>`<p><button class="btn p" data-a="ud:${id}">${ic("up",16)} Subir documento</button></p>`+card("Documentos del paciente",tDocs(DB.D.map((x,i)=>[x,i]).filter(([x])=>x.p==id),false))
 };
+/* Diagnóstico del paciente: CIE-10 o texto personalizado. Guarda en p.dx y
+   avanza el proceso clínico sin retroceder. */
+B2.diagnostico=()=>{
+  const cur=p.dx||"",row=DXM.find(([c])=>cur.indexOf(c)===0),code=row?row[0]:"",custom=row?"":cur;
+  return `${card("Diagnóstico CIE-10 y diagnóstico personalizado",`<p class="mu">Elige un código CIE-10 o escribe un diagnóstico propio. Si eliges un código, este reemplaza el texto personalizado.</p><div class="fg">${fx("dx_cie","Diagnóstico CIE-10",`<select id="dx_cie"><option value="">Sin diagnóstico CIE-10</option>${DXM.map(([c,n])=>`<option value="${c}"${code===c?" selected":""}>${c} · ${esc(n)}</option>`).join("")}</select>`)}${fx("dx_txt","Diagnóstico personalizado",`<input id="dx_txt" value="${esc(custom)}" placeholder="Escribe el diagnóstico si no usas CIE-10">`)}</div><div class="er2" id="dx_e" role="alert"></div><div class="tb"><button class="btn p" id="dx_save" data-a="dxsave:${id}">${ic("save",16)} Guardar diagnóstico</button></div>`)}${card("Diagnóstico actual",p.dx?`<p style="font-size:15px;font-weight:600;margin:0">${esc(p.dx)}</p>`:`<p class="mu">Sin diagnóstico registrado.</p>`)}`;
+};
 /* La clave de la pestaña es "ortasis" (histórico) y la vista es "ortesis".
    Sin este alias, vExp cae en B2.resumen y la pestaña Órtesis muestra Resumen. */
 B2.ortasis = B2.ortesis;
-const _tabOrder=["resumen","evaluacion","estudios","recetas","citas","procedimientos","ortasis","clinica","rehab","gestion","documentos"].filter(k=>tabVisible(k));
-const _tabIdx=_tabOrder.indexOf(tab);
+const _tabOrder=_grupos.flatMap(x=>x.subs).filter((k,i,arr)=>arr.indexOf(k)===i);
+const _tabIdx=_tabOrder.indexOf(_sub);
 const _nextTab=_tabIdx>=0&&_tabIdx<_tabOrder.length-1?_tabOrder[_tabIdx+1]:null;
 const _prevTab=_tabIdx>0?_tabOrder[_tabIdx-1]:null;
 /* ALGORITMO DE NAVEGACIÓN DENTRO DEL EXPEDIENTE:
@@ -1355,11 +1518,11 @@ const _navBtns=`<div class="tb xp-nav" style="margin-top:16px;justify-content:sp
   ${_nextTab?`<button class="btn p" data-r="${_tabRuta(_nextTab)}"${_tabApAttr(_nextTab)}>Siguiente ${ic("chevr",14)}</button>`:''}
 </div>`;
 return `<div class="card ph"><div class="ph-head"><div class="ph-id">${avSexo(p.sx,"lg")}<div class="ph-info"><div class="ph-name-row"><h2>${esc(p.n)}</h2>${p.cd?`<span class="code">${esc(p.cd)}</span>`:""}${p.xp?`<span class="code">${esc(p.xp)}</span>`:""}</div><div class="ph-meta">${p.e} años · Cédula ${esc(p.c||"—")} · ${p.oc?p.oc+" · ":""}${esc(p.s||"Sin seguro")}${p.ec?" \u00b7 "+esc(p.ec):""}${p.xp?" \u00b7 Expediente "+esc(p.xp):""}</div><div class="ph-chips">${chip(EU,effAu(p))}${p.al?`<span class="b er">${ic("alert",13)} Alergia</span>`:""}</div></div></div><div class="ph-actions"><button class="btn p" data-a="ev:med" data-ic="1">${ic(DB.E.some(e=>e.p==p.id&&e.tp=="Médica")?"usercheck":"stethoscope",14)} Evaluación médica</button><button class="btn" data-a="recp:${id}">${ic("printer",14)} Imprimir/Enviar</button><button class="btn d" data-a="delp:${id}">${ic("trash",14)} Eliminar</button></div></div><div class="ph-proc">${barraProceso(p)}</div>${p.al?`<div class="al2">${ic("alert",16)} Alergia: ${esc(p.al)}</div>`:""}</div>
-<div class="xp-zone" id="xpZone"><div class="tabs">${T.map(([k,l,n])=>`<button class="${k==tab?"on":""}${k==RT.tab?" sug":""}" data-r="${_tabRuta(k)}"${_tabApAttr(k)}>${l}${n?` (${n})`:""}</button>`).join("")}</div><p class="mu td">${TD[tab]||TD.resumen} <span class="mu">· ${esc(RT.txt)}</span></p><div class="tab-content">${(B2[tab]||B2.resumen)()}</div>${_navBtns}</div>`}
+<div class="xp-zone" id="xpZone"><div class="tabs xp-groups">${_grupos.map(x=>`<button class="${x.g.k===_gkey?"on":""}${x.g.k===_sugGroup?" sug":""}" data-r="${_tabRuta(x.g.k)}"${_tabApAttr(x.g.k)}>${esc(x.g.l)}${x.n?` (${x.n})`:""}</button>`).join("")}</div>${_gsubs.length>1?`<div class="xp-subtabs">${_gsubs.map(k=>`<button class="${k===_sub?"on":""}" data-r="${_tabRuta(k)}">${esc(TAB_SUB_LABELS[k]||k)}</button>`).join("")}</div>`:""}<p class="mu td">${esc(TD[_sub]||TD[_gkey]||"")} <span class="mu">· ${esc(RT.txt)}</span></p><div class="tab-content">${(B2[_sub]||B2.resumen)()}</div>${_navBtns}</div>`}
 /* Actualiza SOLO las pestañas y el contenido del expediente; la cabecera del paciente queda intacta. */
 function actualizarExpTab(ruta){
   const partes=String(ruta||"").split("-");if(partes[0]!=="p")return false;
-  const id=+partes[1],tab=partes[2]||"resumen",zona=document.getElementById("xpZone");
+  const id=+partes[1],tab=partes[2]||"historia",zona=document.getElementById("xpZone");
   if(!zona||!pk(id).n)return false;
   const doc=new DOMParser().parseFromString("<div>"+vExp(id,tab)+"</div>","text/html");
   const nueva=doc.getElementById("xpZone");if(!nueva)return false;
@@ -1513,7 +1676,7 @@ function tickReloj(){const e=document.getElementById("reloj");if(e)e.textContent
 setInterval(tickReloj,1000);
 function draw(op={}){VIS=[];$("#side").style.display=S.user?"":"none";if(!S.user){skelOff();return vLogin()}let[a,b,c]=S.route.split("-");
 if(!(a=="p"||a=="nuevo"||a=="evaluacion"?can("pacientes"):a=="admin"?S.user.rol=="admin":can(a))){a="inicio";S.route="inicio"}if(a=="p"&&pk(b).n)S.ap=+b;
-if(a=="p"&&c&&!tabVisible(c)){c=["resumen","evaluacion","estudios","recetas","citas","procedimientos","ortasis","clinica","rehab","gestion","documentos"].find(tabVisible)||"resumen";S.route="p-"+b+"-"+c}
+if(a=="p"&&c&&!tabVisible(c)){c=primerTabVisible();S.route="p-"+b+"-"+c}
 const V={inicio:vInicio,agenda:vAgenda,pacientes:vPac,quirofano:vQuir,estudios:()=>vEst(b),procedimientos:vProc,recetas:vRecetas,documentos:vDocs,ortesis:vOrt,rehab:vRehab,referimientos:vRef,autorizaciones:vAut,facturacion:()=>vFac(b),nuevo:vNuevo,evaluacion:()=>vEval(b),admin:()=>vAdmin(b),ayuda:vAyuda};
 const lb=a=="admin"?"Administración":a=="nuevo"?"Nuevo paciente":a=="evaluacion"?"Evaluación "+(b=="fis"?"física":"médica"):a=="recetas"?"Recetas":a=="ayuda"?"Ayuda":([...M,...AD].find(x=>x[0]==a)||[])[2]||a;
 const cr=a=="inicio"?"Inicio":a=="p"?`Inicio › Pacientes › ${esc(pk(b).n||"")}`:`<button class="bc" data-r="inicio">Inicio</button> › `+lb;
@@ -1549,7 +1712,7 @@ const bfg=$("#bf_g");if(bfg)bfg.onclick=async()=>{const v=s=>$("#"+s).value.trim
 skelOff();}
 function go(r){
   const ant=S.route||"",cambio=ant!==r,n=String(r).split("-"),o=ant.split("-");
-  const tabChange=n[0]=="p"&&o[0]=="p"&&n[1]===o[1]&&(n[2]||"resumen")!==(o[2]||"resumen");
+  const tabChange=n[0]=="p"&&o[0]=="p"&&n[1]===o[1]&&(n[2]||"historia")!==(o[2]||"historia");
   S.route=r;$("#side").classList.remove("open");
   if(_necesitaCatalogo())asegurarTarifario();
   if(tabChange&&actualizarExpTab(r)){
@@ -1557,6 +1720,7 @@ function go(r){
     if(m&&z){const tope=z.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop;
       if(m.scrollTop>tope+40)m.scrollTo({top:Math.max(0,tope-8),behavior:sinMov()?"auto":"smooth"})}
     actualizarBarraProceso();
+    const sd=$("#side");if(sd)sd.innerHTML=menu(n[0]);
     skelTabPulse();
   }else{
     const ab=$("#main .ab");
@@ -2891,14 +3055,18 @@ o.querySelector("#ucw").onclick=()=>{o.remove();miClave()};
 o.querySelector("#usq").onclick=()=>{o.remove();miSeguridad()};
 o.querySelector("#uo").onclick=()=>{localStorage.removeItem(TK);S.user=null;S.route="inicio";ovx();draw()}}
 function pal(){const o=modal('<input id="pq" placeholder="Buscar paciente, número, expediente, código o sección"><div id="pr"></div>'),i=o.querySelector("#pq"),r=o.querySelector("#pr");
-const f=()=>{const q=i.value,it=[['data-a="np"',"+ Nuevo paciente",null],...[...M,...AD].filter(x=>can(x[0])).map(x=>[`data-r="${x[0]}"`,x[2],null]),...DB.P.map(p=>[`data-r="p-${p.id}"`,p.n+" · "+(p.cd||"—")+(p.xp?" · Exp. "+p.xp:"")+(p.tl?" · "+p.tl:"")+(p.dx?" · "+p.dx:""),p])];
+const f=()=>{const q=i.value;
+ const visIt=it=>it.free||(it.admin?S.user&&S.user.rol=="admin":can(it.perm||it.r||"pacientes"));
+ const mods=NAV_GROUPS.map(g=>{const f0=g.items.find(visIt);return f0?[f0.a?`data-a="${f0.a}"`:`data-r="${f0.r}"`,g.l,null]:null}).filter(Boolean);
+ const patTabs=S.ap?TAB_GROUPS.filter(g=>g.subs.some(tabVisibleSub)).map(g=>[`data-a="pt:${g.k}"`,`Paciente activo · ${g.l}`,null]):[];
+ const it=[['data-a="np"',"+ Nuevo paciente",null],...mods,...patTabs,...[...M,...AD].filter(x=>can(x[0])).map(x=>[`data-r="${x[0]}"`,x[2],null]),...DB.P.map(p=>[`data-r="p-${p.id}"`,p.n+" · "+(p.cd||"—")+(p.xp?" · Exp. "+p.xp:"")+(p.tl?" · "+p.tl:"")+(p.dx?" · "+p.dx:""),p])];
 r.innerHTML=it.filter(x=>x[2]?pacMatch(x[2],q):pacNorm(x[1]).includes(pacNorm(q))).slice(0,8).map(x=>`<a class="nav" href="#" ${x[0]}>${esc(x[1])}</a>`).join("")||'<p class="mu">Sin resultados.</p>'};
 i.oninput=f;i.onkeydown=e=>{if(e.key=="Enter")r.querySelector("a")?.click()};f();i.focus()}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-r],[data-a]");if(!t)return;e.preventDefault();
 const[a,v]=(t.dataset.a||"").split(":");
 if(t.dataset.r){if(t.dataset.ap)S.ap=+t.dataset.ap;ovx();return go(t.dataset.r)}
 if(["np","ci","cip","eci","ev","cx","pz","oz","nui","nud","ef","fs","fp"].includes(a))ovx();
-({adm:()=>{S.open=!S.open;draw()},nu:()=>fUs(),eu:()=>fUs(+v),ant:fAnt,rst,st:vStats,x:ovx,ef:()=>fFac(v?+v:undefined),ep:()=>fProc(v?+v:undefined),epac:()=>fEditPac(+v),imp:fImp,sa:()=>{listaProc().r.forEach(([x,i])=>S.sel.add(i));draw()},sc:()=>{S.sel.clear();draw()},as:asignar,ap:()=>{S.pa.p=+v;go("procedimientos")},pr:async()=>{const x=DB.PP[v];x.e="Realizado";try{await editarK("PP",x);draw()}catch(e){toast(e.message)}},pq:async()=>{const x=DB.PP[v];try{await borrarK("PP",x);DB.PP.splice(v,1);draw()}catch(e){toast(e.message)}},ui:()=>{S.upP=+v;go("estudios-subir")},sv:guardarImg,vw:()=>verImg(+v),ac:()=>{S.ap=+v;S.pa.p=+v;draw()},ca:()=>{S.ap=null;if(S.route.split("-")[0]=="p")go("pacientes");else draw()},nxstep:()=>{const ns=nextStep();go(ns.route)},pvstep:()=>{const ps=prevStep();go(ps.route)},er:()=>{const[k,i]=v.split("."),x=DB[k][+i];k=="A"?fPreauth(+i):k=="B"?fFac(+i):k=="C"?fCir(+i):k=="E"&&x&&x.d?(S.evi=+i,go("evaluacion-"+(x.tp=="Física"?"fis":"med"))):fReg(k,+i)},vf:async()=>{const[k,i]=v.split("."),x=DB[k][+i];try{await verificarK(k,x,!x.v);draw()}catch(e){toast(e.message)}},sd:subirDoc,dd:()=>bajarDoc(+v),vd:()=>verDoc(+v),dx:()=>{const x=DB.D[+v];conf("¿Eliminar el documento “"+x.t+"”?",async()=>{try{await borrarK("D",x);DB.D.splice(+v,1);draw()}catch(e){toast(e.message)}})},ud:()=>{S.ap=+v;go("documentos")},rp:()=>resetPw(+v),oa1:()=>{listaOrt().r.forEach(([x,i])=>S.os.add(i));draw()},oc:()=>{S.os.clear();S.ox={};draw()},oas:asignarOrt,ao:()=>{S.ap=+v;go("ortesis")},es:()=>fEst(+v),qe:async()=>{const p=pk(+v),n=NEXT[p.ea];if(n&&cambiar(p,"ea",n,"")){try{await editarK("P",p);draw()}catch(e){toast(e.message)}}},um,np:()=>go("nuevo"),fs:()=>fSesion(),fp:()=>fProm(v===""||v==null?null:+v),dprom:async()=>{const x=DB.M[+v];if(!x)return;conf("¿Eliminar este PROM?",async()=>{try{await borrarK("M",x);DB.M=DB.M.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},gp,ev:()=>{S.evi=null;go("evaluacion-"+(v=="fis"?"fis":"med"))},ge:()=>guardarEval(v=="fis"?"Física":"Médica"),nm:menuNuevo,fa:()=>fPreauth(),dpa:async()=>{const x=DB.A[+v];if(!x)return;conf("¿Eliminar esta pre-autorización?",async()=>{try{await borrarK("A",x);DB.A=DB.A.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},vpa:()=>verPreauth(+v),pickfile:()=>$("#dfile")?.click(),indstud:()=>indicarEstudio(),iest:()=>indicarEstudioModal(+v||S.ap),rxtab:()=>{S.rxTab=v;draw()},cm:()=>fConstancia(v?+v:S.ap),lm:()=>fLicencia(v?+v:S.ap),rxn:()=>fRx(),rxp:()=>rxPrint(+v),rxe:()=>fRx(+v),recp:()=>recPrint(+v),delp:()=>fDelP(+v),delpsel:async()=>{if(!S.psel.size)return toast("Selecciona pacientes");conf("¿Eliminar "+S.psel.size+" paciente(s) seleccionado(s)?",async()=>{for(const id of [...S.psel]){const p=DB.P.find(x=>x.id==id);if(!p)continue;try{await borrarK("P",p);const idx=DB.P.findIndex(x=>x.id==id);if(idx>=0)DB.P.splice(idx,1)}catch(e){toast(e.message)}};S.psel.clear();draw();toast("Pacientes eliminados")})},fmt:()=>{localStorage.setItem("fmtHora",hora12()?"24":"12");draw()},facp:()=>facPrint(+v),ci:()=>fCita(v===undefined||v===""?undefined:+v),cip:()=>{S.ap=+v;S.pa.p=+v;fCita()},eci:()=>{const idx=DB.Q.findIndex(q=>q.id==+v);if(idx>=0)fCita(idx)},cc:()=>cancelarCita(+v),ad:()=>agDia(+v),agcal:()=>agCal(),cx:()=>fCir(undefined,v?+v:undefined),pz:()=>go("procedimientos"),oz:()=>go("ortesis"),nui:()=>go("estudios-subir"),nud:()=>go("documentos"),pal,mn:()=>$("#side").classList.toggle("open"),
+({navg:()=>{const cur=S.nav[v];S.nav[v]=cur!==undefined?!cur:!navGroupActive(v);const side=document.getElementById("side");if(side)side.innerHTML=menu(String(S.route||"").split("-")[0])},pt:()=>{if(!S.ap){toast("Activa o abre un paciente primero");return go("pacientes")}ovx();go("p-"+S.ap+"-"+(v||"historia"))},dxsave:()=>guardarDiagnostico(+v),adm:()=>{S.open=!S.open;draw()},nu:()=>fUs(),eu:()=>fUs(+v),ant:fAnt,rst,st:vStats,x:ovx,ef:()=>fFac(v?+v:undefined),ep:()=>fProc(v?+v:undefined),epac:()=>fEditPac(+v),imp:fImp,sa:()=>{listaProc().r.forEach(([x,i])=>S.sel.add(i));draw()},sc:()=>{S.sel.clear();draw()},as:asignar,ap:()=>{S.pa.p=+v;go("procedimientos")},pr:async()=>{const x=DB.PP[v];x.e="Realizado";try{await editarK("PP",x);draw()}catch(e){toast(e.message)}},pq:async()=>{const x=DB.PP[v];try{await borrarK("PP",x);DB.PP.splice(v,1);draw()}catch(e){toast(e.message)}},ui:()=>{S.upP=+v;go("estudios-subir")},sv:guardarImg,vw:()=>verImg(+v),ac:()=>{S.ap=+v;S.pa.p=+v;draw()},ca:()=>{S.ap=null;if(S.route.split("-")[0]=="p")go("pacientes");else draw()},nxstep:()=>{const ns=nextStep();go(ns.route)},pvstep:()=>{const ps=prevStep();go(ps.route)},er:()=>{const[k,i]=v.split("."),x=DB[k][+i];k=="A"?fPreauth(+i):k=="B"?fFac(+i):k=="C"?fCir(+i):k=="E"&&x&&x.d?(S.evi=+i,go("evaluacion-"+(x.tp=="Física"?"fis":"med"))):fReg(k,+i)},vf:async()=>{const[k,i]=v.split("."),x=DB[k][+i];try{await verificarK(k,x,!x.v);draw()}catch(e){toast(e.message)}},sd:subirDoc,dd:()=>bajarDoc(+v),vd:()=>verDoc(+v),dx:()=>{const x=DB.D[+v];conf("¿Eliminar el documento “"+x.t+"”?",async()=>{try{await borrarK("D",x);DB.D.splice(+v,1);draw()}catch(e){toast(e.message)}})},ud:()=>{S.ap=+v;go("documentos")},rp:()=>resetPw(+v),oa1:()=>{listaOrt().r.forEach(([x,i])=>S.os.add(i));draw()},oc:()=>{S.os.clear();S.ox={};draw()},oas:asignarOrt,ao:()=>{S.ap=+v;go("ortesis")},es:()=>fEst(+v),qe:async()=>{const p=pk(+v),n=NEXT[p.ea];if(n&&cambiar(p,"ea",n,"")){try{await editarK("P",p);draw()}catch(e){toast(e.message)}}},um,np:()=>go("nuevo"),fs:()=>fSesion(),fp:()=>fProm(v===""||v==null?null:+v),dprom:async()=>{const x=DB.M[+v];if(!x)return;conf("¿Eliminar este PROM?",async()=>{try{await borrarK("M",x);DB.M=DB.M.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},gp,ev:()=>{S.evi=null;go("evaluacion-"+(v=="fis"?"fis":"med"))},ge:()=>guardarEval(v=="fis"?"Física":"Médica"),nm:menuNuevo,fa:()=>fPreauth(),dpa:async()=>{const x=DB.A[+v];if(!x)return;conf("¿Eliminar esta pre-autorización?",async()=>{try{await borrarK("A",x);DB.A=DB.A.filter(r=>r.id!=x.id);draw();toast("Eliminado")}catch(e){toast(e.message)}})},vpa:()=>verPreauth(+v),pickfile:()=>$("#dfile")?.click(),indstud:()=>indicarEstudio(),iest:()=>indicarEstudioModal(+v||S.ap),rxtab:()=>{S.rxTab=v;draw()},cm:()=>fConstancia(v?+v:S.ap),lm:()=>fLicencia(v?+v:S.ap),rxn:()=>fRx(),rxp:()=>rxPrint(+v),rxe:()=>fRx(+v),recp:()=>recPrint(+v),delp:()=>fDelP(+v),delpsel:async()=>{if(!S.psel.size)return toast("Selecciona pacientes");conf("¿Eliminar "+S.psel.size+" paciente(s) seleccionado(s)?",async()=>{for(const id of [...S.psel]){const p=DB.P.find(x=>x.id==id);if(!p)continue;try{await borrarK("P",p);const idx=DB.P.findIndex(x=>x.id==id);if(idx>=0)DB.P.splice(idx,1)}catch(e){toast(e.message)}};S.psel.clear();draw();toast("Pacientes eliminados")})},fmt:()=>{localStorage.setItem("fmtHora",hora12()?"24":"12");draw()},facp:()=>facPrint(+v),ci:()=>fCita(v===undefined||v===""?undefined:+v),cip:()=>{S.ap=+v;S.pa.p=+v;fCita()},eci:()=>{const idx=DB.Q.findIndex(q=>q.id==+v);if(idx>=0)fCita(idx)},cc:()=>cancelarCita(+v),ad:()=>agDia(+v),agcal:()=>agCal(),cx:()=>fCir(undefined,v?+v:undefined),pz:()=>go("procedimientos"),oz:()=>go("ortesis"),nui:()=>go("estudios-subir"),nud:()=>go("documentos"),pal,mn:()=>$("#side").classList.toggle("open"),
 rev:async()=>{const x=DB.I[v];x.r="Revisado";try{await editarK("I",x);await avanzarProceso(pk(x.p),"estudio_revisado","Estudio revisado");draw()}catch(e){toast(e.message)}},cob:async()=>{const x=DB.B[v];x.e="Cobrado";try{await editarK("B",x);draw()}catch(e){toast(e.message)}},rf:async()=>{try{await cargar();draw();toast("Datos actualizados")}catch(e){toast(e.message)}} })[a]?.()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const[a,v]=(t.dataset.a||"").split(":");
 if(a=="rsec"){e.preventDefault();resetSeg(+v)}

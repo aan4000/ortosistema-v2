@@ -64,6 +64,37 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 
 ---
 
+## 2.1 Reorganización en 7 módulos (menú y expediente)
+
+El menú lateral y las pestañas del expediente comparten el mismo esquema de 7 módulos. No se eliminaron rutas ni datos: las claves antiguas siguen resolviendo.
+
+| Módulo | Menú lateral (`NAV_GROUPS`) | Pestañas del paciente (`TAB_GROUPS`) |
+|---|---|---|
+| Paciente | Pacientes · Nuevo paciente · Datos generales | `datos` |
+| Expediente | Historia clínica | `historia` (`resumen`) |
+| Examen Ortopédico | Evaluación médica · Evaluación física y clínica · Estudios e imágenes | `examen` (`evaluacion`, `estudios`, `clinica`) |
+| Diagnóstico | Diagnóstico CIE-10 | `diagnostico` |
+| Tratamiento | Recetas · Procedimientos · Órtesis · Rehabilitación · Quirófano | `tratamiento` (`recetas`, `procedimientos`, `ortasis`, `rehab`, `citas`) |
+| Documentos | Documentos · Referimientos · Recetas e informes | `docs` (`documentos`, `gestion`) |
+| Administración | Agenda · Estadísticas · Usuarios · Funciones · Seguridad · WhatsApp · Autorizaciones · Facturación | — |
+
+**Menú lateral**
+
+- `NAV_GROUPS` define los 7 grupos; cada grupo es plegable (`data-a="navg:<clave>"`) y su encabezado usa `.navgrp`/`.nav-chev`.
+- El estado abierto/cerrado vive en `S.nav` (por grupo). El grupo activo se abre solo (`navGroupActive()`), y `navg` re-renderiza **solo `#side`** sin redibujar la página ni navegar.
+- La agrupación es solo de presentación: se mantienen `M`, `AD`, `MOD` y las claves de permisos. Estudios, Quirófano, Autorizaciones y Facturación siguen accesibles dentro de sus grupos.
+- Los enlaces a pestañas del paciente usan `data-a="pt:<tab>"`; si no hay paciente activo, avisan y abren la lista de Pacientes.
+
+**Pestañas del expediente**
+
+- `TAB_GROUPS` agrupa las subpestañas; `resolverTab()` traduce una clave (grupo o subpestaña antigua) a `{group, sub}`.
+- Cada grupo recuerda la última subpestaña vista en `S.xpSub[grupo]`. Las claves antiguas (`p-<id>-resumen`, `-estudios`, `-ortasis`, …) siguen funcionando y abren el grupo correcto con la subpestaña resaltada.
+- `tabVisible()`/`primerTabVisible()`/`grupoCount()` son conscientes de grupos y permisos; al cambiar de pestaña dentro del paciente se refresca solo `#xpZone` y `#side` (para el estado activo del menú), sin redibujar la cabecera.
+- Nuevos grupos válidos de ruta: `p-<id>-datos`, `-historia`, `-examen`, `-diagnostico`, `-tratamiento`, `-docs`.
+- La pestaña Diagnóstico (`B2.diagnostico`) permite CIE-10 o texto libre y guarda con `guardarDiagnostico()` (botón `data-a="dxsave:<id>"`, con `.cargando` y sin doble envío), avanzando el proceso con `aplicarAvance(p,"diagnostico",…)` y `editarK("P",p)`.
+
+---
+
 ## 3. Correcciones aplicadas
 
 - Se eliminaron `@keyframes` duplicados (`fadeInUp`, `slideInLeft`, `scaleIn`, `shimmer`, `pulse`, `bounceIn`).
@@ -102,6 +133,10 @@ Después de cualquier cambio visual:
 16. En el Resumen, comprobar que la barra de avance aparece en la cabecera del paciente (`.ph-proc`), con el nombre de la etapa, el número de proceso correcto («Proceso N de 9») y nueve segmentos; la tarjeta «Estado del paciente» no debe repetirla.
 17. En las pestañas del expediente, confirmar que los botones conservan forma de píldora, que el marco que los contiene tiene esquinas menos ovaladas (`border-radius:14px`) y que al cambiar de sección el resaltado se desplaza con transición suave, sin saltos ni parpadeos.
 18. Guardar una evaluación, un estudio, un estudio revisado, un diagnóstico, una receta, una cirugía, una órtesis o una sesión/PROM: la barra debe avanzar sola a la etapa correspondiente, sin pulsar «Cambiar estado», y nunca retroceder al guardar algo de una etapa anterior. El cambio debe quedar en el historial del paciente.
+19. En el menú lateral deben verse los 7 módulos plegables; al entrar en una sección se abre solo su grupo. Pulsar un encabezado de grupo no debe navegar: solo abre/cierra sus enlaces.
+20. En el expediente deben verse 6 pestañas de módulo (Paciente, Expediente, Examen Ortopédico, Diagnóstico, Tratamiento, Documentos); los grupos con varias subpestañas muestran la barra de subpestañas y recuerdan la última vista.
+21. Rutas antiguas (`p-<id>-resumen`, `-estudios`, `-ortasis`) deben abrir el grupo y la subpestaña correctos. En la ruta `p-<id>-diagnostico`, el botón «Guardar diagnóstico» debe existir con `data-a="dxsave:<id>"`, mostrar giro y no permitir doble envío.
+22. La paleta (Ctrl+K) debe encontrar los 7 módulos y, con paciente activo, las entradas «Paciente activo · <módulo>».
 
 ---
 
@@ -120,3 +155,4 @@ Después de cualquier cambio visual:
 | este commit | Pestañas del expediente ovaladas, con resaltado atenuado y transición suave. |
 | este commit | La barra vuelve a la cabecera del paciente y el proceso avanza automáticamente al guardar cada registro (solo hacia adelante, con historial). |
 | este commit | El marco de las pestañas del expediente pasa a esquinas menos ovaladas y la barra de proceso muestra «Proceso N de 9». |
+| este commit | Menú lateral y expediente reorganizados en los 7 módulos (Paciente, Expediente, Examen Ortopédico, Diagnóstico, Tratamiento, Documentos, Administración), con grupos plegables, subpestañas y rutas antiguas compatibles. |
