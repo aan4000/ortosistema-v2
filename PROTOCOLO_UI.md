@@ -62,6 +62,14 @@ El bloque final de `static/index.html` (`Sistema visual 2026`) manda sobre el CS
 - `aplicarAvance()` decide en memoria y `avanzarProceso()` guarda; la barra del encabezado se refresca con `actualizarBarraProceso()` cuando la navegación por pestañas no redibuja la cabecera.
 - `banner()` y `listaP()` muestran la etapa actual. Tras guardar `fEst()` se llama a `draw()` completo para que cabecera y barra se actualicen; la navegación por pestañas sigue siendo parcial.
 
+### Flujo continuo del consultorio
+
+- `PASOS_CLINICOS` define el orden de trabajo: Citas → Evaluación → Estudios → Diagnóstico → Recetas → Procedimientos → Rehabilitación → Documentos.
+- Con un paciente activo, las flechas **Anterior/Siguiente** del banner usan `tabDeRuta()` y `ETAPA_TAB` para continuar desde la pestaña o etapa actual; sin paciente activo siguen recorriendo los módulos. El `title` de cada flecha anuncia el destino.
+- Al guardar, el sistema conduce al siguiente paso sin añadir botones debajo de la ficha: el diagnóstico pasa a Recetas; la receta a Procedimientos; la cirugía, los procedimientos y la órtesis sugieren Rehabilitación; la sesión/PROM sugiere Citas de seguimiento; la cita nueva sugiere la Evaluación. Las sugerencias son avisos clicables (`sugerirPaso`/`continuarProceso`), no un stepper.
+- Marcar un estudio como revisado sugiere el Diagnóstico; cambiar el estado de atención desde «Cambiar estado» también sugiere la pestaña de la nueva etapa.
+- Los botones «Anterior/Siguiente» del expediente conservan su recorrido por todas las subpestañas visibles; no se reintroduce el stepper ni los botones «Ir a …».
+
 ---
 
 ## 2.1 Reorganización en 7 módulos (menú y expediente)
@@ -139,6 +147,7 @@ Después de cualquier cambio visual:
 22. La paleta (Ctrl+K) debe encontrar los 7 módulos y, con paciente activo, las entradas «Paciente activo · <módulo>».
 23. Facturas, recetas, constancias, licencias, pre-autorizaciones, expediente, estadísticas y recordatorios de WhatsApp deben mostrar el nombre del centro elegido al iniciar sesión, no «OrtoSistema». «OrtoSistema» se conserva solo como marca de la interfaz (barra lateral, acceso y título de la página).
 24. Al agendar o editar una cita, «Tipo de cita» debe ofrecer el catálogo ampliado y «Motivo de la cita» debe sugerir las razones frecuentes sin impedir escribir una razón propia.
+25. Con un paciente activo, las flechas del banner deben anunciar y abrir el paso clínico siguiente (Citas → Evaluación → Estudios → Diagnóstico → Recetas → Procedimientos → Rehabilitación → Documentos). Al guardar un diagnóstico debe abrir Recetas; al revisar un estudio, asignar procedimientos, cirugía u órtesis, o guardar una sesión/PROM, debe aparecer el aviso clicable del paso siguiente. No debe aparecer ningún stepper ni botón «Ir a …» debajo de la ficha del paciente.
 
 ---
 
@@ -160,3 +169,4 @@ Después de cualquier cambio visual:
 | este commit | Menú lateral y expediente reorganizados en los 7 módulos (Paciente, Expediente, Examen Ortopédico, Diagnóstico, Tratamiento, Documentos, Administración), con grupos plegables, subpestañas y rutas antiguas compatibles. |
 | este commit | El nombre del centro seleccionado se usa en facturas, recetas, constancias, licencias, pre-autorizaciones, expediente, estadísticas y WhatsApp; «OrtoSistema» queda como marca de la interfaz. |
 | este commit | Catálogo ampliado de tipos y razones de cita, con sugerencias editables del motivo. |
+| este commit | Flujo continuo del consultorio: las flechas del banner recorren la ruta clínica y cada guardado conduce o sugiere el paso siguiente (diagnóstico → recetas, estudios revisados → diagnóstico, procedimientos/órtesis/cirugía → rehabilitación, rehabilitación → seguimiento), sin stepper ni botones «Ir a …». |
